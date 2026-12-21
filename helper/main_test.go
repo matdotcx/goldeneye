@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHandler(t *testing.T) {
@@ -71,9 +72,13 @@ func TestListenIsLoopbackOnly(t *testing.T) {
 		t.Error("no port chosen")
 	}
 	srv := &http.Server{Handler: handler([]byte("x"), port)}
-	go srv.Serve(ls[0])
+	// Serve every listener: "localhost" may resolve to either address family.
+	for _, l := range ls {
+		go srv.Serve(l)
+	}
 	defer srv.Close()
-	resp, err := http.Get("http://localhost:" + strconv.Itoa(port) + "/")
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Get("http://localhost:" + strconv.Itoa(port) + "/")
 	if err != nil {
 		t.Fatal(err)
 	}
