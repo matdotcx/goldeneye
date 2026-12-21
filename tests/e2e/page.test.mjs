@@ -85,7 +85,9 @@ test("one key cannot open the vault", async () => {
   await t.close();
 });
 
-test("a key that does not verify its PIN is refused", async () => {
+test("a key whose PIN check fails is refused by the browser, and nothing opens", async () => {
+  // This shows the browser refusing. The page's own check of the user-verification flag
+  // cannot be reached with a virtual key; it is tested in tests/unit/webauthn.test.mjs.
   // Own session, for the same reason as above.
   const t = await Session.open(browser, site.url);
   for (let i = 0; i < 2; i++) await t.addKey();
@@ -157,6 +159,19 @@ test("change the text with two keys; the absent key still opens the new file", a
   // The old file still opens with the old text: revocation and updates do not reach old copies.
   assert.equal(await s.openVault(vaultFile, ["Key C", 2], ["Key B", 1]), TEXT);
   await s.finish();
+  // The old contents placed under the new file's description: it opens, because the old
+  // contents are genuine, but the page says plainly that this may be an out-of-date copy,
+  // shows the true version, and will not let the copy be changed.
+  const rolled = JSON.stringify({ ...v2, payload: parseVault(vaultFile).payload }, null, 2) + "\n";
+  assert.equal(await s.openVault(rolled, ["Key A", 0], ["Key C", 2]), TEXT);
+  const warning = await s.page.textContent("#text-warning");
+  assert.equal(await s.page.isVisible("#text-warning"), true);
+  assert.match(warning, /may be an out-of-date copy/);
+  assert.match(warning, /says version 2 .*contents are version 1/);
+  assert.doesNotMatch(warning, /genuine/);
+  assert.match(await s.page.textContent("#text-version"), /^1, last changed/);
+  assert.equal(await s.page.isHidden("#owner-tools"), true);
+  await s.finish();
 });
 
 test("add a fourth key with two existing keys", async () => {
@@ -194,7 +209,12 @@ test("add a fourth key with two existing keys", async () => {
 test("damaged and foreign files are refused in plain language", async () => {
   const cases = [
     ["not a vault", /not a Goldeneye vault file/],
-    [vaultFile.slice(0, 900), /not a Goldeneye vault file/],
+    [vaultFile.slice(0, 20), /not a Goldeneye vault file/],
+    [vaultFile.slice(0, 900), /damaged or has been altered/],
+    ["\uFEFF" + vaultFile, /not a Goldeneye vault file/],
+    [vaultFile.replace(/\n/g, "\r\n"), /not a Goldeneye vault file/],
+    [JSON.stringify(JSON.parse(vaultFile)), /not a Goldeneye vault file/],
+    [vaultFile.replace('"threshold": 2,', '"threshold": 3,\n  "threshold": 2,'), /damaged or has been altered/],
     [vaultFile.replace('"version": 1', '"version": 2'), /different version of Goldeneye/],
     [vaultFile.replace('"threshold": 2', '"threshold": 1'), /damaged or has been altered/],
   ];
@@ -208,7 +228,7 @@ test("damaged and foreign files are refused in plain language", async () => {
   // A flipped character inside the payload: both keys work, then a clear refusal.
   const v = JSON.parse(vaultFile);
   v.payload[3] = (v.payload[3][0] === "A" ? "B" : "A") + v.payload[3].slice(1);
-  await s.chooseFile(JSON.stringify(v));
+  await s.chooseFile(JSON.stringify(v, null, 2) + "\n");
   await s.pickKey("Key A");
   await s.useKey(0);
   await s.page.waitForFunction(() => document.getElementById("pick-title").textContent.includes("second") && !document.getElementById("view-file").hidden);

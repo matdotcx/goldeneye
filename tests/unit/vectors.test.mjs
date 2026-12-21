@@ -3,19 +3,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { openVault, parseVault } from "../../src/vault.js";
+import { openVault, parseVaultBytes } from "../../src/vault.js";
 import { SoftKey, softAuthenticator } from "../lib/softkey.mjs";
 import { code } from "../lib/fixtures.mjs";
 
 const dir = new URL("../../test-vectors/v1/", import.meta.url);
 const read = (name) => readFileSync(new URL(name, dir), "utf8");
+const vaultFrom = (name) => parseVaultBytes(new Uint8Array(readFileSync(new URL(name, dir))));
 const vectors = JSON.parse(read("vectors.json"));
 const keys = ["alpha", "bravo", "charlie", "delta"].map((s) => new SoftKey(`vector-${s}`));
 const auth = softAuthenticator(keys);
 
 for (const [name, want] of Object.entries(vectors.files)) {
   test(`vector ${name} opens with every pair`, async () => {
-    const vault = parseVault(read(name));
+    const vault = vaultFrom(name);
     const labels = vault.keys.map((k) => k.label);
     for (const a of labels) {
       for (const b of labels) {
@@ -33,7 +34,7 @@ for (const [name, want] of Object.entries(vectors.files)) {
 
 for (const [name, { expect, open }] of Object.entries(vectors.negative)) {
   test(`negative vector ${name} fails with ${expect}`, async () => {
-    await assert.rejects(async () => openVault(parseVault(read(`negative/${name}`)), open, auth), code(expect));
+    await assert.rejects(async () => openVault(vaultFrom(`negative/${name}`), open, auth), code(expect));
   });
 }
 

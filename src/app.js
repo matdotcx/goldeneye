@@ -3,7 +3,7 @@
 // with textContent; no markup is built from strings.
 
 import {
-  parseVault, serialiseVault, createVault, unlockShare, openWithShares, checkKey, updateVault, addKey,
+  parseVaultBytes, serialiseVault, createVault, unlockShare, openWithShares, checkKey, updateVault, addKey,
   isValidLabel, TOTAL_SHARES, THRESHOLD, MAX_FILE_BYTES,
 } from "./vault.js";
 import { enrol, evalPrf, environmentProblem, currentRpId } from "./webauthn.js";
@@ -124,7 +124,7 @@ async function fileChosen() {
   if (!file) return;
   try {
     if (file.size > MAX_FILE_BYTES) throw fail("too-large");
-    state.vault = parseVault(await file.text());
+    state.vault = parseVaultBytes(new Uint8Array(await file.arrayBuffer()));
   } catch (e) {
     state.vault = null;
     return report(e);
@@ -178,7 +178,8 @@ async function keyChosen(label) {
       await checkKey(v, label, evalPrf);
       $("checked-text").textContent =
         `The key "${label}", its PIN and this copy of the vault file work together. ` +
-        `This copy says it is version ${v.generation}, last changed ${v.updated}.`;
+        `The outside of this copy is marked version ${v.generation}, last changed ${v.updated}. ` +
+        "That mark is not protected and does not prove this is the latest copy: only opening the vault with two keys confirms its version.";
       return show("view-checked");
     }
     const which = state.unlocked.length === 0 ? "First key" : "Second key";
@@ -203,6 +204,20 @@ function showText() {
   $("text").textContent = payload.text;
   $("text-version").textContent = `${payload.generation}, last changed ${payload.updated}`;
   $("text-keys").textContent = payload.keys.map((k) => k.label).join(", ");
+  const outer = state.opened.vault;
+  const notes = [];
+  if (warnings.includes("header-version-altered")) {
+    notes.push(
+      `This may be an out-of-date copy. The outside of the file says version ${outer.generation} (${outer.updated}), ` +
+        `but the contents are version ${payload.generation} (${payload.updated}). The text below was written by two keyholders, ` +
+        "but it may have been replaced since. Compare the version with the printed guide, and try every other copy of the file.",
+    );
+  }
+  if (warnings.includes("header-keys-altered")) {
+    notes.push("The list of keys on the outside of this copy was altered after it was written. The list shown here is the authentic one.");
+  }
+  if (notes.length > 0) notes.push("This copy cannot be changed. If you need to change it, copy the text and create a new vault.");
+  $("text-warning").textContent = notes.join(" ");
   $("text-warning").hidden = warnings.length === 0;
   $("owner-tools").hidden = warnings.length !== 0;
   $("owner-tools").open = false;
@@ -245,6 +260,7 @@ async function offerFile(result, title) {
   $("saved-version").textContent = `${result.vault.generation}, ${result.vault.updated}`;
   $("saved-hash").textContent = hash;
   forgetOpened();
+  $("create-text").value = "";
   wipe(result.secret);
   setStatus(null);
   show("view-saved");

@@ -14,7 +14,7 @@ VECTORS = json.loads((V / "vectors.json").read_text())
 
 
 def load(name):
-    return g.parse_vault((V / name).read_text(encoding="utf-8"))
+    return g.parse_vault_bytes((V / name).read_bytes())
 
 
 @pytest.mark.parametrize("name", sorted(VECTORS["files"]))
@@ -51,7 +51,7 @@ def test_no_single_key_opens(name):
 def test_negative(name):
     case = VECTORS["negative"][name]
     with pytest.raises(g.GoldeneyeError) as e:
-        g.open_vault(g.parse_vault((V / "negative" / name).read_text(encoding="utf-8")), case["open"], authenticator())
+        g.open_vault(g.parse_vault_bytes((V / "negative" / name).read_bytes()), case["open"], authenticator())
     assert e.value.code == case["expect"]
 
 
@@ -125,10 +125,10 @@ def test_strict_parsing():
     for bad, code in [
         ("", "not-a-vault"),
         ("[]", "not-a-vault"),
-        (text[:100], "not-a-vault"),
-        (text.replace('"version": 1', '"version": 1, "version": 1'), "not-a-vault"),
-        (text.replace('"version": 1', '"version": true'), "unsupported-version"),
-        (text.replace('"version": 1', '"version": 1.0'), "unsupported-version"),
+        (text[:100], "malformed-vault"),
+        (text.replace('"version": 1', '"version": 1, "version": 1'), "malformed-vault"),
+        (text.replace('"version": 1', '"version": true'), "malformed-vault"),
+        (text.replace('"version": 1', '"version": 1.0'), "malformed-vault"),
         (text.replace('"threshold": 2', '"threshold": 2.5'), "malformed-vault"),
         (text.replace('"Key A"', '"Key\\u0000A"'), "malformed-vault"),
         (" " * (2 * 1024 * 1024), "too-large"),

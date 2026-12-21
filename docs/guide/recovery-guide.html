@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Goldeneye recovery guide</title>
 <style>
-@page { size: A4; margin: 12mm 15mm; }
-html { font: 9.8pt/1.3 Georgia, "Times New Roman", serif; color: #000; }
+@page { size: A4; margin: 11mm 15mm; }
+html { font: 9.5pt/1.28 Georgia, "Times New Roman", serif; color: #000; }
 body { margin: 0 auto; max-width: 178mm; }
 h1 { font-size: 17pt; margin: 0 0 1mm; font-weight: normal; border-bottom: 2pt double #000; padding-bottom: 1.5mm; }
 h2 { font-size: 12pt; margin: 3.5mm 0 1.2mm; }
@@ -17,9 +17,9 @@ li { margin-bottom: 0.9mm; }
 .fill.long { min-width: 118mm; }
 table { border-collapse: collapse; width: 100%; }
 td, th { border: 0.6pt solid #000; padding: 1mm 2mm; text-align: left; vertical-align: top; }
-code { font: 9.4pt ui-monospace, Menlo, Consolas, monospace; }
+code { font: 9pt ui-monospace, Menlo, Consolas, monospace; }
 .page { break-after: page; }
-.small { font-size: 9pt; }
+.small { font-size: 8.8pt; }
 @media screen { body { padding: 10mm; } .page { border-bottom: 1px dashed #999; margin-bottom: 8mm; padding-bottom: 8mm; } }
 </style>
 </head>
@@ -46,8 +46,8 @@ code { font: 9.4pt ui-monospace, Menlo, Consolas, monospace; }
 <li><strong>Start the helper for your computer</strong> by double-clicking it:
   <ul>
   <li>Windows: <code>goldeneye-helper-windows.exe</code></li>
-  <li>Mac: <code>goldeneye-helper-mac</code> (if the Mac refuses, hold Control, click the file, choose Open, then Open again)</li>
-  <li>Linux: <code>goldeneye-helper-linux</code></li>
+  <li>Mac: <code>goldeneye-helper-mac</code> (Macs from before 2021: <code>goldeneye-helper-mac-intel</code>). If the Mac refuses to open it: open System Settings, Privacy &amp; Security, and press Open Anyway. On older Macs: hold Control, click the file, choose Open.</li>
+  <li>Linux: <code>goldeneye-helper-linux</code>. If double-clicking does nothing, see "Without the helper" overleaf.</li>
   </ul>
   A small black window appears and a browser opens a page titled <strong>Goldeneye</strong>. The address at the top of the browser must begin <code>http://localhost</code>. Leave the black window open. If Safari opened, copy the address into Chrome, Edge or Firefox instead.</li>
 <li>On the Goldeneye page, press <strong>Open a vault</strong>. Press the button to choose a file, and pick the vault file on the stick.</li>
@@ -59,7 +59,7 @@ code { font: 9.4pt ui-monospace, Menlo, Consolas, monospace; }
 </ol>
 
 <div class="box">
-<strong>About PINs. Do not guess.</strong> Each key allows only eight wrong PINs in its whole life, then locks for good. After three wrong PINs it stops answering until you unplug it and plug it in again. If you are not sure of a PIN, stop, and use a different key instead: any two keys will do.
+<strong>About PINs. Do not guess.</strong> Each key allows only eight wrong PINs in a row, then locks for good. After three wrong PINs it stops answering until you unplug it and plug it in again. If you are not sure of a PIN, stop, and use a different key instead: any two keys will do.
 </div>
 
 <h2>What the owner wrote for you</h2>
@@ -83,24 +83,23 @@ code { font: 9.4pt ui-monospace, Menlo, Consolas, monospace; }
 <tr><td>"This is not a Goldeneye vault file", or "damaged or has been altered"</td><td>This copy of the file is bad. Use the vault file from another keyholder's stick. Every copy with the same version number is as good as any other.</td></tr>
 <tr><td>"written by a different version of Goldeneye"</td><td>Use the <code>goldeneye.html</code> that is on the same stick as the vault file.</td></tr>
 <tr><td>A key is lost, broken, or locked</td><td>Use any other two keys. If fewer than two working keys remain, the vault cannot be opened by anyone.</td></tr>
-<tr><td>The text opens with a warning that the file's description was altered</td><td>The text itself is genuine. Tell the other keyholders that this copy of the file was tampered with.</td></tr>
+<tr><td>The text opens with a warning that this may be an out-of-date copy, or that the list of keys was altered</td><td>The text may be an old version. Compare the version shown with the one written overleaf, and open the vault file from every other stick. Tell the other keyholders that this copy was altered.</td></tr>
 </table>
 
 <h2>Without the helper (for someone comfortable with computers)</h2>
-<p class="small">Any web server on this computer that serves <code>goldeneye.html</code> at an address beginning <code>http://localhost</code> will do. With Python installed: open a terminal in the stick's folder, run <code>python3 -m http.server --bind 127.0.0.1 8642</code>, and browse to <code>http://localhost:8642/goldeneye.html</code>. With no browser at all: the stick also holds <code>recovery/goldeneye_recover.py</code> and <code>docs/RECOVERY-BY-HAND.md</code>, which open the vault from a terminal. The format is public and documented in <code>docs/FORMAT.md</code> on the stick. To check the page is the one the owner put there, compare its SHA-256, which the helper prints, with this: <span class="fill long"></span></p>
+<p class="small">Any web server on this computer that serves <code>goldeneye.html</code> at an address beginning <code>http://localhost</code> will do. With Python installed: open a terminal in the stick's folder, run <code>python3 -m http.server --bind 127.0.0.1 8642</code>, and browse to <code>http://localhost:8642/goldeneye.html</code>. With no browser at all: the stick also holds <code>recovery/goldeneye_recover.py</code> and <code>docs/RECOVERY-BY-HAND.md</code>, which open the vault from a terminal. The format is public and documented in <code>docs/FORMAT.md</code> on the stick. To check the page is the one the owner put there, work out its SHA-256 with the computer's own tools, not with anything on the stick (Mac or Linux: <code>shasum -a 256 goldeneye.html</code>; Windows: <code>certutil -hashfile goldeneye.html SHA256</code>), and compare it with this: <span class="fill long"></span></p>
 
 <h2>Once a year: check that it still works</h2>
 <p>Each keyholder does this alone, at home. It takes five minutes and reveals nothing: one key cannot open the vault.</p>
 <ol>
 <li>Follow steps 1 to 3 overleaf.</li>
 <li>Press <strong>Check a key</strong>, choose the vault file, press your key's name, insert the key, press Continue, type the PIN, touch the key.</li>
-<li>The page should say <strong>"This key works"</strong> and show the vault's version. Check the version matches the one written overleaf.</li>
+<li>The page should say <strong>"This key works"</strong>. It also shows the version marked on the file. If that is not the one written overleaf, your stick holds an old copy: tell the owner.</li>
 <li>Tell the owner the result, including which browser and computer you used. If it failed, say exactly what the page said.</li>
 </ol>
 <p>The owner, once a year: collect the results; replace the contents of every stick with the current Goldeneye release and the current vault file; open the vault once with two keys; and check there are still at least three working keys with known PINs. If not, add a key.</p>
 <table class="small">
 <tr><th>Year</th><th>Key checked</th><th>Works?</th><th>Computer and browser</th><th>Stick refreshed?</th></tr>
-<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
 <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
 <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
 <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>

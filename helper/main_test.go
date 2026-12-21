@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -84,5 +85,42 @@ func TestListenIsLoopbackOnly(t *testing.T) {
 	}
 	if resp.StatusCode != 200 {
 		t.Errorf("status %d", resp.StatusCode)
+	}
+}
+
+func TestPortHeldOnIPv6OnlyIsRefused(t *testing.T) {
+	if !hasIPv6Loopback() {
+		t.Skip("this computer has no IPv6 loopback")
+	}
+	// Another program holds [::1]:P and leaves 127.0.0.1:P free.
+	squatter, err := net.Listen("tcp6", "[::1]:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer squatter.Close()
+	port := squatter.Addr().(*net.TCPAddr).Port
+	ls, _, err := listen(port)
+	if err == nil {
+		for _, l := range ls {
+			l.Close()
+		}
+		t.Fatalf("listen(%d) succeeded with [::1]:%d held by another program", port, port)
+	}
+	// And the IPv4 side was let go again, not left half open.
+	l4, err := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(port))
+	if err != nil {
+		t.Fatalf("127.0.0.1:%d was left bound: %v", port, err)
+	}
+	l4.Close()
+	// Asking for any port still works and holds both addresses.
+	ls, chosen, err := listen(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range ls {
+		l.Close()
+	}
+	if len(ls) != 2 || chosen == port {
+		t.Errorf("fallback gave %d listeners on port %d", len(ls), chosen)
 	}
 }

@@ -11,13 +11,13 @@ For each run: date; key model and firmware (`ykman info`); operating system and 
 ## A. Create and open (per browser and operating system)
 
 1. Build the kit (`OWNER-GUIDE.md`). Disconnect from the network. Start the helper.
-2. Confirm the helper printed a SHA-256 equal to the one in `SHA256SUMS` for `goldeneye.html`.
+2. Compute the SHA-256 of `goldeneye.html` with the computer's own tool (`shasum -a 256 goldeneye.html`; on Windows `certutil -hashfile goldeneye.html SHA256`) and confirm it equals the one published with the release. Confirm the helper printed the same value.
 3. Create a vault with three keys named Key A, Key B, Key C and the text `DUMMY test 1`.
    - Expect a PIN prompt and a touch twice per key.
    - If a key has no PIN, expect the browser to offer to set one.
 4. Save the file. Open it with A+B, A+C, B+C, and with one pair in the other order. Expect `DUMMY test 1` each time.
 5. **Check a key** for each of A, B, C. Expect "This key works".
-6. Open with Key A, then when asked for Key B insert Key C instead. Expect a refusal and no text.
+6. Open with Key A, then when asked for Key B insert Key C instead. Expect a refusal and no text. **Record whether the browser asked for Key C's PIN before refusing.** If it did, enter Key C's correct PIN, not Key B's: a browser that asks the wrong key for a PIN would otherwise spend one of that key's attempts. (The recovery tool checks the key silently first; whether each browser does is not known.)
 7. Start to open with Key A and enter a deliberately wrong PIN **once**. Expect a refusal. Then enter the right PIN, to reset the key's counter. Do this on one key only.
 8. Try to create a vault using the same physical key for two names. Expect "already enrolled".
 9. Change the text to `DUMMY test 2` using A+B. Open the new file with C+A. Expect the new text and version 2.
@@ -29,12 +29,13 @@ A vault must not depend on the browser that made it.
 
 11. Open the file from step 4 in every other browser you intend to rely on, on every operating system you intend to rely on.
 12. Run **Check a key** in Safari on macOS for one key. Record the result either way. Do not create vaults in Safari whatever the result; a pass here only tells us Safari now returns the same PRF output as the others.
-13. Open the same file with the recovery tool (`RECOVERY-BY-HAND.md`, route B) on macOS and, if available, Linux.
+13. Open the same file with the recovery tool (`RECOVERY-BY-HAND.md`, route B) on macOS and, if available, Linux, installing it from the kit's `recovery/wheels` with the network disconnected. Then start again with the wrong key inserted: expect "not the key this step needs" and **no PIN prompt**. If the tool instead prints "Could not confirm in advance", record it: that key or firmware does not answer the silent check.
 14. Decrypt one share with `age` and `age-plugin-fido2prf` (route C, step 2). Expect a 33-byte file. Complete route C.
 
 ## C. The offline drill
 
-15. Give a non-technical person the printed guide, a stick and two keys with their PINs. Disconnect the network. Say nothing. Note where they hesitate, and whether they reach the text. Note how the helper behaves on a Mac that has never run it (Gatekeeper).
+15. Give a non-technical person the printed guide, a stick and two keys with their PINs. Disconnect the network. Say nothing. Note where they hesitate, and whether they reach the text. Note how the helper behaves on a Mac that has never run it (Gatekeeper: the guide's wording about System Settings has not been tried), on Windows (SmartScreen), and on a Linux desktop from a FAT-formatted stick, where double-clicking a program often does nothing.
+16. On a computer with IPv6, start the helper and confirm the page loads at the address it prints. The helper refuses to use a port it can hold on only one of the two loopback addresses; that path has been tested in CI but not on macOS or Windows.
 
 ## Results
 

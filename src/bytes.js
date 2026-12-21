@@ -22,7 +22,7 @@ export function utf8(text) {
 }
 
 export function fromUtf8(bytes) {
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 }
 
 export function concat(...parts) {

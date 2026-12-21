@@ -24,11 +24,21 @@ jobs:
         with:
           go-version-file: helper/go.mod
           cache: false
-      - name: Build the kit
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Test before publishing anything
         run: |
           npm ci --ignore-scripts
           node node_modules/esbuild/install.js
+          python -m pip install -r recovery/requirements-dev.txt
+          npm run test:unit
+          python -m pytest -q recovery/tests
+          (cd helper && go vet ./... && go test ./...)
+      - name: Build the kit
+        run: |
           tools/make-kit.sh
+          tools/check-kit-offline.sh
           cd release && tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -czf goldeneye-kit.tar.gz goldeneye-kit
           sha256sum goldeneye-kit.tar.gz > goldeneye-kit.tar.gz.sha256
       - name: Publish
