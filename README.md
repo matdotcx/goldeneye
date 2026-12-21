@@ -1,5 +1,13 @@
 # Goldeneye: Dual YubiKey Inheritance Vault
 
+> **WARNING: Goldeneye is a prototype. Do not use it to protect real secrets.**
+>
+> **A vault can be decrypted without either YubiKey.** The encryption key is derived from the two keys' credential IDs and a salt, and none of these is secret. The IDs and the salt are stored with the encrypted data, so anyone who has a full copy or backup of it can open the vault.
+>
+> **The server API is not safe to put online either.** It lists and returns stored data without a login, and it does not verify the YubiKey signature on uploads.
+>
+> **If you have stored anything real in Goldeneye, treat it as exposed and change it.** The rest of this documentation describes what the design was meant to do, and its security claims do not hold.
+
 A cryptographic inheritance vault implementing true two-party control using dual YubiKey authentication for secure password inheritance.
 
 ## Overview
