@@ -1,0 +1,26 @@
+{
+  "name": "goldeneye",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A two-of-N YubiKey vault for a small amount of text, in a single offline page and a single file.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "npm run build && node --test --test-concurrency=1 tests/e2e/*.test.mjs",
+    "vectors": "node tools/make-vectors.mjs"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.1.1",
+    "@noble/hashes": "2.0.1",
+    "@scure/base": "2.0.0",
+    "age-encryption": "0.3.1",
+    "shamir-secret-sharing": "0.0.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0"
+  }
+}
