@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: helper/go.mod
+          cache: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: |
+          npm ci --ignore-scripts
+          node node_modules/esbuild/install.js
+          npx playwright install --with-deps chromium
+          python -m pip install -r recovery/requirements-dev.txt
+          sudo apt-get update && sudo apt-get install -y age
+
+      - name: Unit tests (every pair, single keys, tampering, the prototype's attack, vectors)
+        run: npm run test:unit
+
+      - name: Recovery tool tests (independent implementation, age CLI, CTAP2 layer)
+        run: python -m pytest -q recovery/tests
+
+      - name: Helper tests
+        run: cd helper && go vet ./... && test -z "$(gofmt -l .)" && go test ./...
+
+      - name: Build twice and compare
+        run: |
+          tools/make-kit.sh
+          cp release/SHA256SUMS /tmp/first
+          git clone --quiet --no-hardlinks . /tmp/second
+          cp -r node_modules /tmp/second/
+          (cd /tmp/second && tools/make-kit.sh > /dev/null)
+          diff /tmp/first /tmp/second/release/SHA256SUMS
+          cat release/BUILD-INFO.txt
+
+      - name: End-to-end tests in Chromium with virtual hardware keys
+        run: npm run test:e2e
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: goldeneye-kit
+          path: release/
+          if-no-files-found: error
