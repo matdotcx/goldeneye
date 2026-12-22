@@ -1,6 +1,6 @@
 # Goldeneye: design
 
-Status: proposed, and built against in the pull requests that follow. Not yet approved by the owner, not yet tested on real hardware, not yet reviewed by an independent human cryptographer. The prototype warning in the README stands until all three have happened.
+Status: proposed, and built against in the pull requests that follow. Reviewed once by an independent automated reviewer, whose findings changed sections 2, 6, 7, 8 and 12 (see `docs/security/review.md`). Not yet approved by the owner, not yet tested on real hardware, not yet reviewed by an independent human cryptographer. The prototype warning in the README stands until all three have happened.
 
 This document replaces the design of the prototype entirely. Nothing of the prototype's cryptography, server or storage is kept.
 
@@ -23,10 +23,10 @@ In scope:
 | Adversary | Has | Must not be able to |
 |---|---|---|
 | Finder of a file copy | Every copy of the vault file, the source, any server it was ever on | Learn anything about the text |
-| Single keyholder, or thief of one key | The file, one key, possibly its PIN | Learn anything about the text |
+| Single keyholder, or thief of one key | The file, one key, possibly its PIN | Learn anything about the text, or write a file that opens with their key and someone else's |
 | Thief of two keys without PINs | The file, two keys | Open the vault (limited by the keys' eight-attempt PIN counter) |
 | Network attacker, or future owner of any domain | Control of anything served over the network | Obtain the text or any key-derived secret |
-| Editor of the file | Write access to a copy | Make a forged vault open as if genuine |
+| Editor of the file | Write access to a copy, and at most one key | Make a forged vault open as if genuine |
 | Future cryptanalyst | A copy of the file, decades, possibly a quantum computer | Open it (within the limits in section 11) |
 
 Out of scope, stated plainly:
@@ -127,7 +127,8 @@ Decision: **user verification is required, always.**
 - Every WebAuthn call sets `userVerification: "required"`.
 - The page checks the UV bit in the authenticator data of every response, at enrolment and at opening, and refuses to continue without it. A secret derived without UV is never used for anything.
 - The recovery tool always obtains a PIN token before asking for hmac-secret.
-- Tests: a key answering without UV gets a different output and cannot open the vault (unit); a virtual authenticator with UV switched off is refused (browser).
+- Tests: a key answering without UV gets a different output and cannot open the vault (unit); the page's check of the flag is tested against a stand-in browser that returns answers without it (unit, `tests/unit/webauthn.test.mjs`); a virtual authenticator with UV switched off is refused by Chromium itself (browser). The browser test alone does not reach the page's check, a gap the review found.
+- The recovery tool first asks the key, silently and without a PIN, whether it holds the credential. A key that does not is never sent a PIN, so typing the right PIN into the wrong key costs nothing. Whether browsers do the same on a wrong key is not known and is in the hardware test script.
 
 The alternative, no PIN, is worse than it looks. A key with no PIN yields the non-UV secret. The first time any website asks that key for user verification, the browser makes the holder set a PIN, after which browsers return the UV secret and the vault silently stops opening. Requiring UV from the start is the only choice that stays stable.
 
@@ -136,7 +137,7 @@ What a PIN adds: a thief needs the PIN as well as the key, and has eight guesses
 What a PIN costs, and how it is handled:
 
 - **Forgetting.** A forgotten PIN is the most likely way this system fails. PINs must be written down. Recommended: each keyholder keeps the PIN in writing, somewhere other than where the key is kept; the yearly check (below) exercises it.
-- **Lockout.** A YubiKey allows eight wrong PINs in total (three per insertion). After that the FIDO2 application is blocked and only a reset restores it; a reset destroys the credential, and that key's share is gone for good. **This is why N should be at least 3**: two-of-two has no margin for one forgotten PIN, one lost key or one dead key.
+- **Lockout.** A YubiKey allows eight wrong PINs in a row (three per insertion); a correct PIN resets the count. After that the FIDO2 application is blocked and only a reset restores it; a reset destroys the credential, and that key's share is gone for good. **This is why N should be at least 3**: two-of-two has no margin for one forgotten PIN, one lost key or one dead key.
 - **Yearly check.** The page has a "check a key" function: one key, its PIN and a copy of the file, proved to work together, revealing nothing (one share carries no information). Each keyholder can do this alone, at home. It tests the key, the PIN, the file copy and the browser in one go.
 
 ## 7. Recovery routes
@@ -146,7 +147,7 @@ What a PIN costs, and how it is handled:
 | What | `goldeneye.html` served on localhost | `recovery/goldeneye_recover.py` | `age`, `age-plugin-fido2prf`, any Vault-compatible Shamir combine |
 | Talks to the key through | The browser's WebAuthn | CTAP2 over USB directly (python-fido2) | CTAP2 directly (libfido2) |
 | Needs a browser | Yes | No | No |
-| Needs a network or a domain | No | No | No |
+| Needs a network or a domain | No | No, if Python 3.11 to 3.14 is already on the computer: the kit carries the packages it needs for Windows, Linux and Apple-silicon Macs. Otherwise Python or the packages must be fetched once. | Not to run. The tools themselves are not in the kit and must be obtained first. |
 | Shares code with route A | - | None: independent Python implementation of every step | None of Goldeneye's code at all |
 | For whom | The keyholders | A technically able helper | A specialist, if Goldeneye's own code is lost or distrusted |
 | Tested here | Yes, in Chromium with virtual authenticators | Cryptography yes, against the same vault files; the USB layer only against a software model | Payload step yes (`age` CLI decrypts it); share step needs hardware |
@@ -155,7 +156,9 @@ Routes B and C exist because browser support for PRF on security keys is recent 
 
 All three routes depend on the same credential on the same key. They are independent in software, not in hardware. A hardware-independent route would need a second applet (PIV) on each key; section 10 explains why that was not taken.
 
-**The kit.** What a keyholder actually holds: the hardware key; a written PIN kept apart from it; and a USB stick (or several) containing the vault file, `goldeneye.html`, the helper program for macOS, Windows and Linux, the recovery tool, a copy of the source, and the two-page printed guide. Software rots; the yearly check includes replacing the stick's contents with the current release. The cryptographic material never needs to change for this.
+**What "offline, with no browser" does and does not mean.** Route A needs only the kit and a browser. Route B needs a Python interpreter, which the kit cannot sensibly carry for every computer; given one, everything else comes from the kit, and CI installs and runs it that way with the package index disabled. The wheels are built for today's Python versions and will not fit a Python released years from now, so this route also ages, and refreshing the kit is part of the yearly check. Route C is a fallback for a specialist with time and a network. This is weaker than "nothing but the stick", and is stated here rather than glossed.
+
+**The kit.** What a keyholder actually holds: the hardware key; a written PIN kept apart from it; and a USB stick (or several) containing the vault file, `goldeneye.html`, the helper program for macOS, Windows and Linux, the recovery tool with its Python packages, the source the kit was built from with its tests and test vectors, and the two-page printed guide. Software rots; the yearly check includes replacing the stick's contents with the current release. The cryptographic material never needs to change for this.
 
 ## 8. Key lifecycle
 
@@ -173,9 +176,10 @@ All three routes depend on the same credential on the same key. They are indepen
 
 **Substitution and rollback.**
 
-- *Forgery.* Every wrap is symmetric, so creating a share entry needs the hardware key and creating a payload needs the secret. Nobody without two keys can make a file that opens. Someone who alters a file can only make it fail, which they could do anyway by deleting it.
+- *Forgery.* Every wrap is symmetric, so creating a share entry needs the hardware key and creating a payload needs the secret. A single keyholder can replace their own share, so the format must make sure that does not let them choose the secret: readers refuse a share at position zero and two shares at the same position (`docs/FORMAT.md`, section 5). The first build of the page lacked that check, and the review used it to forge a vault with one key; the forged file is now a test vector that both readers refuse. With the check, someone who has never held the vault secret and alters a file can only make it fail, which they could do anyway by deleting it.
+- *Former openers.* The vault secret exists in the memory of the page or tool whenever the vault is open. Software that kept it could later write files that open, and read later versions of the same vault with no key. So can two keyholders together. This is inherent in the construction, and is the reason to re-key after any doubt about a computer the vault was opened on.
 - *The description is checked.* The file's outer fields (key names, generation, date) are plain JSON. A copy of them is inside the encrypted payload. After decryption the page compares the two; on a mismatch it shows the text with a warning, trusts the inner copy, and refuses to write changes from that file.
-- *Rollback.* An attacker who can replace a keyholder's copy with an older genuine one cannot be detected by the file alone. Mitigations: the generation number and date are shown on opening and on "check a key"; the owner writes the current generation on the printed guide; every keyholder holds their own copy, so an attacker must replace all of them; and when a secret in the vault is changed, the old value should stop working, which makes an old copy useless rather than dangerous.
+- *Rollback.* An attacker who can replace a keyholder's copy with an older genuine one cannot be detected by the file alone. Mitigations: the authenticated generation number and date are shown on opening, with a plain warning that the copy may be out of date whenever they disagree with the outside of the file; the owner writes the current generation on the printed guide; "check a key" shows only the unauthenticated number on the outside of the file and says so, and is not a rollback check; every keyholder holds their own copy, so an attacker must replace all of them; and when a secret in the vault is changed, the old value should stop working, which makes an old copy useless rather than dangerous.
 
 ## 9. How a keyholder knows the page is the right one
 
@@ -228,7 +232,10 @@ This is the main reason routes B and C exist, and the reason the page offers "ch
 
 | Claim | Evidence |
 |---|---|
-| The prototype's attack fails | A regression test takes a complete vault file with no keys and runs the prototype's derivation, and variants of it, against every ciphertext in the file. A second test creates two vaults whose public fields are identical but whose hardware secrets differ, and shows that neither's keys open the other. |
+| The prototype's attack fails | A regression test replays the prototype's derivation, and variants of it, against every ciphertext in a new file. On its own that test would pass for almost any scheme; the tests with teeth are the two that follow. One presents counterfeit keys with identical public data and different hardware secrets, and they open nothing. The other lists every secret value that exists while a vault is made (the vault secret, all shares, every PRF output, stanza key and file key), searches the file and its decoded contents for each in several encodings, and checks its own search by planting each value and finding it. |
+| One keyholder cannot forge | The forged file from the review is a negative vector for both readers; unit tests cover position zero, equal positions, and a keyholder altering their share to other positions. |
+| The two readers agree | A fixed corpus of over four thousand altered files gets the same verdict from the page's parser and the Python tool's. |
+| The tests have teeth | `tools/mutation-check.mjs` removes seventeen safety checks one at a time and requires the unit tests to fail each time. It runs in CI. |
 | Any two of N open it, one does not | Unit tests for N = 2 to 5, every ordered pair, every single key; repeated in a real browser with virtual authenticators. |
 | Damaged files fail safely | Tampered, truncated, wrong-version and spliced files each produce a specific, plain-language error and never a partial result. |
 | The format is implementable by others | Published test vectors; the Python tool, sharing no code with the page, opens them; the stock `age` command decrypts the payload. |

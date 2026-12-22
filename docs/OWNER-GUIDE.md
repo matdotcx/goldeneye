@@ -14,7 +14,7 @@ How to set a vault up, look after it, and change it. Read `DESIGN.md` first; thi
 
 ## Build the kit
 
-From a clean checkout of a tagged commit, with Node 22, Go 1.22 or later and Python 3 (MacPorts: `sudo port install nodejs22 npm10 go python313`):
+From a clean checkout of a tagged commit, with Node 22, Go 1.27.5 or later and Python 3.11 or later (MacPorts: `sudo port install nodejs22 npm10 go python313`):
 
 ```bash
 npm ci
@@ -30,12 +30,15 @@ This writes `release/goldeneye-kit/` and `release/SHA256SUMS`. Compare the check
 |---|---|
 | `goldeneye.html` | The page |
 | `goldeneye-helper-windows.exe`, `-mac`, `-mac-intel`, `-linux`, `-linux-arm64` | The helper that serves the page on localhost |
-| `recovery/` | The recovery tool and its requirements |
-| `docs/` | Format specification, recovery by hand, this guide |
+| `recovery/` | The recovery tool, and in `recovery/wheels` the Python packages it needs, so that it installs with no network |
+| `docs/` | Format specification, design, recovery by hand, hardware tests, the security review, this guide |
+| `source/` | The source this kit was built from, with its tests and test vectors |
 | `recovery-guide.html` | The two-page guide. Print one per keyholder and fill in the blanks. |
 | `SHA256SUMS` | Checksums of everything above |
 
-Copy the kit to one USB stick per keyholder, plus spares. Write the SHA-256 of `goldeneye.html` on each printed guide.
+Building the kit needs a network once, to fetch the Python packages; they are checked against `recovery/wheels.sha256`.
+
+Copy the kit to one USB stick per keyholder, plus spares. Write the SHA-256 of `goldeneye.html` on each printed guide. The helper prints the same value when it starts, but the helper is on the same stick as the page, so anyone who could change one could change the other: the value on paper, checked with the computer's own `shasum` or `certutil`, is the one that counts.
 
 ## Create the vault
 
@@ -53,6 +56,10 @@ Do not keep the text anywhere else on that computer. Clear the clipboard if you 
 Each keyholder gets: one key; a stick; a printed guide. Each PIN goes wherever you have decided PINs live, apart from its key. Consider giving one key, with its PIN and a stick, to a solicitor.
 
 Tell the keyholders plainly: any two of them can open it at any time. Put a note with your will saying that the vault exists, who holds keys, and where a guide can be found.
+
+## What opening the vault leaves behind
+
+While a vault is open, the computer's memory holds the vault secret. The page forgets it when you finish, as far as a web page can. But a computer that was compromised at that moment could have kept it, and whoever has it can read every later version of the same vault without any key, and can write files that open. If you ever doubt a computer on which the vault was opened, re-key and change the secrets inside.
 
 ## Every year
 
@@ -79,4 +86,4 @@ A vault can hold eight keys over its lifetime. After that, re-key.
 
 ## If a key's PIN is forgotten or the key is locked
 
-Do not guess. Eight wrong PINs in total lock the FIDO2 function permanently; the only way out is a reset, which destroys the credential and the key's share with it. Treat the key as lost: add a new key while you still have two that work.
+Do not guess. Eight wrong PINs in a row lock the FIDO2 function permanently (a correct PIN resets the count); the only way out is a reset, which destroys the credential and the key's share with it. Treat the key as lost: add a new key while you still have two that work.

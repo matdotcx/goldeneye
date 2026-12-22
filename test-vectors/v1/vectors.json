@@ -36,6 +36,17 @@
         "header-version-altered",
         "header-keys-altered"
       ]
+    },
+    "resealed-payload.json": {
+      "keys": [
+        "Key A",
+        "Key B",
+        "Key C",
+        "Key D"
+      ],
+      "generation": 3,
+      "updated": "2027-02-01",
+      "text": "DUMMY replacement text\n"
     }
   },
   "vault-gen3-4keys.json": {
@@ -127,7 +138,7 @@
       ]
     },
     "truncated.json": {
-      "expect": "not-a-vault",
+      "expect": "malformed-vault",
       "open": [
         "Key A",
         "Key B"
@@ -187,6 +198,132 @@
       "open": [
         "Key A",
         "Key B"
+      ]
+    },
+    "forged-share-zero.json": {
+      "expect": "wrong-key",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "byte-order-mark.json": {
+      "expect": "not-a-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "compact.json": {
+      "expect": "not-a-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "no-final-newline.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "crlf.json": {
+      "expect": "not-a-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "duplicate-member.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "duplicate-version.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "version-float.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "generation-float.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "members-reordered.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "about-altered.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "label-zero-width.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "label-escaped.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "payload-work-factor-12.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-spaced.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-duplicate-text.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-lone-surrogate.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-keys-reordered.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
       ]
     }
   }

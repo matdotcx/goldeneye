@@ -58,18 +58,44 @@ func handler(page []byte, port int) http.Handler {
 	})
 }
 
-func listen(port int) ([]net.Listener, int, error) {
-	l4, err := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(port))
+// hasIPv6Loopback reports whether this computer has an IPv6 loopback address
+// at all. Not every computer does.
+func hasIPv6Loopback() bool {
+	l, err := net.Listen("tcp6", "[::1]:0")
 	if err != nil {
-		return nil, 0, err
+		return false
 	}
-	port = l4.Addr().(*net.TCPAddr).Port
-	ls := []net.Listener{l4}
-	// Some browsers try the IPv6 loopback first. Not every computer has one.
-	if l6, err := net.Listen("tcp6", "[::1]:"+strconv.Itoa(port)); err == nil {
-		ls = append(ls, l6)
+	l.Close()
+	return true
+}
+
+// listen binds the port on both loopback addresses, or fails. Some browsers
+// try the IPv6 loopback first for "localhost". If another program already
+// held that address on our port while we served only the IPv4 one, the
+// browser could show that program's page under our name, so holding only one
+// of the two is never accepted when the computer has both.
+func listen(port int) ([]net.Listener, int, error) {
+	var last error
+	for attempt := 0; attempt < 20; attempt++ {
+		l4, err := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(port))
+		if err != nil {
+			return nil, 0, err
+		}
+		chosen := l4.Addr().(*net.TCPAddr).Port
+		if !hasIPv6Loopback() {
+			return []net.Listener{l4}, chosen, nil
+		}
+		l6, err := net.Listen("tcp6", "[::1]:"+strconv.Itoa(chosen))
+		if err == nil {
+			return []net.Listener{l4, l6}, chosen, nil
+		}
+		l4.Close()
+		last = fmt.Errorf("port %d is free on 127.0.0.1 but not on [::1]: another program is using it (%v)", chosen, err)
+		if port != 0 {
+			return nil, 0, last // a fixed port was asked for: the caller decides what to do
+		}
 	}
-	return ls, port, nil
+	return nil, 0, last
 }
 
 func openBrowser(url string) {
@@ -99,6 +125,7 @@ func main() {
 	}
 	listeners, actual, err := listen(*port)
 	if err != nil && *port != 0 {
+		fmt.Fprintf(os.Stderr, "Port %d cannot be used (%v). Choosing another port.\n", *port, err)
 		listeners, actual, err = listen(0)
 	}
 	if err != nil {

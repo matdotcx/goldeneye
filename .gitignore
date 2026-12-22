@@ -9,3 +9,4 @@ __pycache__/
 # Never commit a real vault file. The only vault files in this repository are
 # the dummy test vectors under test-vectors/.
 goldeneye-vault-*.json
+.cache

@@ -27,7 +27,6 @@ import json
 import os
 import re
 import sys
-import unicodedata
 from typing import Callable, Sequence
 
 from cryptography.exceptions import InvalidTag
@@ -43,7 +42,12 @@ SECRET_LEN = 32
 SHARE_LEN = SECRET_LEN + 1
 MAX_FILE_BYTES = 1024 * 1024
 MAX_LABEL_CHARS = 40
-MAX_SCRYPT_LOG_N = 20
+SCRYPT_LOG_N = 10
+ABOUT = (
+    "This is a Goldeneye vault. It holds a small amount of encrypted text. Any two of the hardware keys named "
+    "below, each with its PIN, can open it; one key alone cannot. It is opened with the Goldeneye page or the "
+    "Goldeneye recovery tool kept with this file. The format is public: see docs/FORMAT.md in the Goldeneye source."
+)
 FIDO2PRF_LABEL = b"age-encryption.org/fido2prf"
 
 MESSAGES = {
@@ -62,6 +66,8 @@ MESSAGES = {
     "no-user-verification": "The key answered without checking its PIN. Refusing to continue: the secret would be the wrong one.",
     "pin": "The PIN was not accepted.",
     "cancelled": "The key was not used: the request was cancelled, timed out, or the wrong key was inserted.",
+    "not-this-key": "The key that is plugged in is not the key this step needs. Nothing was asked of it and no PIN "
+    "attempt was used. Remove it and insert the key whose name you chose.",
 }
 
 
@@ -170,7 +176,12 @@ def decode_identity(identity: str) -> dict:
 
 _ARMOR_BEGIN = "-----BEGIN AGE ENCRYPTED FILE-----"
 _ARMOR_END = "-----END AGE ENCRYPTED FILE-----"
-_LABEL_OK = set(" ._'()#-")
+# A fixed list of code point ranges (docs/FORMAT.md, section 3), not Unicode
+# character classes, which change from one Unicode version to the next.
+_LABEL_RE = re.compile(
+    "[A-Za-z0-9 ._'()#\\-\u00C0-\u1FFF\u2C00-\u2FFF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFDFF\U00010000-\U0003FFFF]+"
+)
+_FOLD = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 
 
 def _is_int(v) -> bool:
@@ -181,9 +192,9 @@ def _valid_label(label) -> bool:
     return (
         isinstance(label, str)
         and 1 <= len(label) <= MAX_LABEL_CHARS
-        and label == label.strip()
-        and label == unicodedata.normalize("NFC", label)
-        and all(c in _LABEL_OK or unicodedata.category(c)[0] in "LN" for c in label)
+        and not label.startswith(" ")
+        and not label.endswith(" ")
+        and _LABEL_RE.fullmatch(label) is not None
     )
 
 
@@ -222,75 +233,129 @@ def _valid_keys(keys, rp_id, extra: tuple[str, ...]) -> bool:
             return False
         if ident["rp_id"] != rp_id:
             return False
-        labels.add(k["label"].lower())
+        labels.add(k["label"].translate(_FOLD))
         credentials.add(ident["credential_id"])
     return len(labels) == len(keys) and len(credentials) == len(keys)
 
 
-def _no_duplicate_keys(pairs):
-    seen = {}
-    for k, v in pairs:
-        if k in seen:
-            raise ValueError("duplicate field")
-        seen[k] = v
-    return seen
+_PREFIX = '{\n  "format": "%s",\n' % FORMAT
+_VERSION_LINE = '  "version": %d,\n' % VERSION
+
+
+def _canonical_text(v: dict) -> str:
+    """The one text a vault may have: members in order, two-space indent, final newline."""
+    ordered = {
+        "format": v["format"], "version": v["version"], "about": v["about"], "vault_id": v["vault_id"],
+        "generation": v["generation"], "updated": v["updated"], "threshold": v["threshold"], "rp_id": v["rp_id"],
+        "keys": [{"label": k["label"], "identity": k["identity"], "share": k["share"]} for k in v["keys"]],
+        "payload": v["payload"],
+    }
+    return json.dumps(ordered, indent=2, ensure_ascii=False) + "\n"
+
+
+def _canonical_payload(p: dict) -> bytes:
+    ordered = {
+        "format": p["format"], "version": p["version"], "vault_id": p["vault_id"], "generation": p["generation"],
+        "updated": p["updated"], "rp_id": p["rp_id"],
+        "keys": [{"label": k["label"], "identity": k["identity"]} for k in p["keys"]],
+        "spare_shares": p["spare_shares"], "text": p["text"],
+    }
+    return json.dumps(ordered, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 def parse_vault(text: str) -> dict:
-    """Parse and strictly validate the text of a vault file."""
+    """Parse and strictly validate the text of a vault file.
+
+    The file has exactly one valid form. What kind of failure to report is
+    decided from the first two lines alone, so that it does not depend on how
+    a particular JSON parser treats odd input.
+    """
     if not isinstance(text, str):
         raise GoldeneyeError("not-a-vault")
-    if len(text) > MAX_FILE_BYTES:
-        raise GoldeneyeError("too-large")
     try:
-        v = json.loads(text, object_pairs_hook=_no_duplicate_keys, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
-    except (ValueError, RecursionError):
+        size = len(text.encode("utf-8"))
+    except UnicodeEncodeError:  # a lone surrogate
         raise GoldeneyeError("not-a-vault") from None
-    if not isinstance(v, dict) or v.get("format") != FORMAT:
+    if size > MAX_FILE_BYTES:
+        raise GoldeneyeError("too-large")
+    if not text.startswith(_PREFIX):
         raise GoldeneyeError("not-a-vault")
-    if not _is_int(v.get("version")) or v.get("version") != VERSION:
-        raise GoldeneyeError("unsupported-version")
-    ok = (
-        set(v) == {"format", "version", "about", "vault_id", "generation", "updated", "threshold", "rp_id", "keys", "payload"}
-        and isinstance(v["about"], str)
-        and len(v["about"]) <= 2000
-        and isinstance(v["vault_id"], str)
-        and re.fullmatch(r"[0-9a-f]{32}", v["vault_id"])
-        and _valid_generation(v["generation"])
-        and _valid_date(v["updated"])
-        and _is_int(v["threshold"])
-        and v["threshold"] == THRESHOLD
-        and _valid_rp_id(v["rp_id"])
-        and _valid_keys(v["keys"], v["rp_id"], ("share",))
-        and all(_valid_armor(k["share"]) for k in v["keys"])
-        and _valid_armor(v["payload"])
-    )
+    rest = text[len(_PREFIX):]
+    if not rest.startswith(_VERSION_LINE):
+        if re.match(r'  "version": (0|[1-9][0-9]{0,8}),\n', rest):
+            raise GoldeneyeError("unsupported-version")
+        raise GoldeneyeError("malformed-vault")
+    try:
+        v = json.loads(text, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+    except (ValueError, RecursionError):
+        raise GoldeneyeError("malformed-vault") from None
+    try:
+        ok = (
+            isinstance(v, dict)
+            and set(v) == {"format", "version", "about", "vault_id", "generation", "updated", "threshold", "rp_id", "keys", "payload"}
+            and v["format"] == FORMAT
+            and _is_int(v["version"])
+            and v["version"] == VERSION
+            and v["about"] == ABOUT
+            and isinstance(v["vault_id"], str)
+            and re.fullmatch(r"[0-9a-f]{32}", v["vault_id"])
+            and _valid_generation(v["generation"])
+            and _valid_date(v["updated"])
+            and _is_int(v["threshold"])
+            and v["threshold"] == THRESHOLD
+            and _valid_rp_id(v["rp_id"])
+            and _valid_keys(v["keys"], v["rp_id"], ("share",))
+            and all(_valid_armor(k["share"]) for k in v["keys"])
+            and _valid_armor(v["payload"])
+            # Exactly the canonical text: no other spelling of the same data is read.
+            and text == _canonical_text(v)
+        )
+    except (ValueError, RecursionError, UnicodeError):
+        ok = False
     if not ok:
         raise GoldeneyeError("malformed-vault")
     return v
 
 
+def parse_vault_bytes(data: bytes) -> dict:
+    """Read a vault from the bytes of a file. A byte order mark or invalid UTF-8 is refused, not repaired."""
+    if not isinstance(data, (bytes, bytearray)):
+        raise GoldeneyeError("not-a-vault")
+    if len(data) > MAX_FILE_BYTES:
+        raise GoldeneyeError("too-large")
+    try:
+        text = bytes(data).decode("utf-8")  # the "utf-8" codec keeps a byte order mark, which then fails the prefix test
+    except UnicodeDecodeError:
+        raise GoldeneyeError("not-a-vault") from None
+    return parse_vault(text)
+
+
 def _parse_payload(data: bytes) -> dict:
     try:
-        p = json.loads(data.decode("utf-8"), object_pairs_hook=_no_duplicate_keys)
-    except (ValueError, RecursionError):
-        raise GoldeneyeError("payload-failed") from None
-    ok = (
-        isinstance(p, dict)
-        and p.get("format") == PAYLOAD_FORMAT
-        and _is_int(p.get("version"))
-        and p.get("version") == VERSION
-        and set(p) == {"format", "version", "vault_id", "generation", "updated", "rp_id", "keys", "spare_shares", "text"}
-        and isinstance(p["vault_id"], str)
-        and _valid_generation(p["generation"])
-        and _valid_date(p["updated"])
-        and _valid_rp_id(p["rp_id"])
-        and _valid_keys(p["keys"], p["rp_id"], ())
-        and isinstance(p["spare_shares"], list)
-        and len(p["keys"]) + len(p["spare_shares"]) <= TOTAL_SHARES
-        and all(isinstance(s, str) and re.fullmatch(r"[0-9a-f]{%d}" % (2 * SHARE_LEN), s) for s in p["spare_shares"])
-        and isinstance(p["text"], str)
-    )
+        p = json.loads(data.decode("utf-8"), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+        ok = (
+            isinstance(p, dict)
+            and set(p) == {"format", "version", "vault_id", "generation", "updated", "rp_id", "keys", "spare_shares", "text"}
+            and p["format"] == PAYLOAD_FORMAT
+            and _is_int(p["version"])
+            and p["version"] == VERSION
+            and isinstance(p["vault_id"], str)
+            and re.fullmatch(r"[0-9a-f]{32}", p["vault_id"])
+            and _valid_generation(p["generation"])
+            and _valid_date(p["updated"])
+            and _valid_rp_id(p["rp_id"])
+            and _valid_keys(p["keys"], p["rp_id"], ())
+            and isinstance(p["spare_shares"], list)
+            and len(p["keys"]) + len(p["spare_shares"]) <= TOTAL_SHARES
+            and all(isinstance(s, str) and re.fullmatch(r"[0-9a-f]{%d}" % (2 * SHARE_LEN), s) for s in p["spare_shares"])
+            and all(s[-2:] != "00" for s in p["spare_shares"])
+            and len({s[-2:] for s in p["spare_shares"]}) == len(p["spare_shares"])
+            and isinstance(p["text"], str)
+            # Exactly the canonical bytes. A lone surrogate cannot be encoded and fails here.
+            and data == _canonical_payload(p)
+        )
+    except (ValueError, RecursionError, UnicodeError):
+        ok = False
     if not ok:
         raise GoldeneyeError("payload-failed")
     return p
@@ -402,9 +467,10 @@ def age_decrypt_passphrase(data: bytes, passphrase: str) -> bytes:
         raise ValueError("expected exactly one scrypt stanza")
     _, salt_text, log_n_text = stanzas[0][0]
     salt = _b64_strict(salt_text, padded=False)
-    if len(salt) != 16 or not re.fullmatch(r"[1-9][0-9]*", log_n_text) or int(log_n_text) > MAX_SCRYPT_LOG_N:
+    # Goldeneye writes one work factor only; anything else is refused before any work is spent on it.
+    if len(salt) != 16 or log_n_text != str(SCRYPT_LOG_N):
         raise ValueError("bad scrypt parameters")
-    kdf = Scrypt(salt=b"age-encryption.org/v1/scrypt" + salt, length=32, n=2 ** int(log_n_text), r=8, p=1)
+    kdf = Scrypt(salt=b"age-encryption.org/v1/scrypt" + salt, length=32, n=2**SCRYPT_LOG_N, r=8, p=1)
     return _age_payload(_unwrap(kdf.derive(passphrase.encode()), stanzas[0][1]), header, mac, payload)
 
 
@@ -483,7 +549,9 @@ def unwrap_share(vault: dict, label: str, eval_prf: EvalPrf) -> bytes:
         raise
     except (ValueError, InvalidTag, UnicodeDecodeError):
         raise GoldeneyeError("wrong-key") from None
-    if len(share) != SHARE_LEN:
+    # The last byte is the share's x-coordinate. Zero is the secret's own position: a "share"
+    # there would let whoever wrote it choose the result of combining, so it is never accepted.
+    if len(share) != SHARE_LEN or share[-1] == 0:
         raise GoldeneyeError("wrong-key")
     return share
 
@@ -538,6 +606,7 @@ def hardware_eval_prf(prompt: Callable[[str], None] = lambda m: print(m, file=sy
     """
     try:
         from fido2.client import ClientError, DefaultClientDataCollector, Fido2Client, UserInteraction
+        from fido2.ctap import CtapError
         from fido2.ctap2 import Ctap2
         from fido2.ctap2.pin import ClientPin
         from fido2.hid import CtapHidDevice
@@ -575,6 +644,18 @@ def hardware_eval_prf(prompt: Callable[[str], None] = lambda m: print(m, file=sy
 
     def evaluate_on_device(device, ident, first, second, interaction):
         rp_id = ident["rp_id"]
+        # Before any PIN is asked for, ask the key silently (no touch, no PIN) whether it holds this
+        # credential. A PIN typed into the wrong key would use up one of that key's few attempts.
+        try:
+            Ctap2(device).get_assertion(
+                rp_id, os.urandom(32), [{"type": "public-key", "id": ident["credential_id"]}], options={"up": False}
+            )
+        except CtapError as e:
+            if e.code == CtapError.ERR.NO_CREDENTIALS:
+                raise GoldeneyeError("not-this-key") from None
+            prompt("Could not confirm in advance that this is the right key. Check the name on the key before typing a PIN.")
+        except Exception:
+            prompt("Could not confirm in advance that this is the right key. Check the name on the key before typing a PIN.")
         origin = "http://localhost" if rp_id == "localhost" else f"https://{rp_id}"
         client = Fido2Client(device, DefaultClientDataCollector(origin), user_interaction=interaction)
         options = PublicKeyCredentialRequestOptions(
@@ -590,7 +671,11 @@ def hardware_eval_prf(prompt: Callable[[str], None] = lambda m: print(m, file=sy
         except ClientError as e:
             cause = str(getattr(e, "cause", "") or e)
             if "PIN" in cause.upper():
-                raise GoldeneyeError("pin", f"The PIN was not accepted ({cause}). Do not guess: the key locks permanently after too many wrong PINs.") from None
+                raise GoldeneyeError(
+                    "pin",
+                    f"The PIN was not accepted ({cause}). This is the right key, so the PIN is wrong. "
+                    "Do not guess: the key locks permanently after too many wrong PINs in a row.",
+                ) from None
             raise GoldeneyeError("cancelled", f"{MESSAGES['cancelled']} ({cause})") from None
         if not assertion.response.authenticator_data.flags & 0x04:
             raise GoldeneyeError("no-user-verification")
@@ -620,9 +705,9 @@ def _read_vault(path: str) -> dict:
     try:
         if os.path.getsize(path) > MAX_FILE_BYTES:
             raise GoldeneyeError("too-large")
-        with open(path, "r", encoding="utf-8", newline="") as f:
-            return parse_vault(f.read())
-    except (OSError, UnicodeDecodeError) as e:
+        with open(path, "rb") as f:
+            return parse_vault_bytes(f.read())
+    except OSError as e:
         raise GoldeneyeError("not-a-vault", f"Could not read {path}: {e}") from None
 
 
@@ -728,13 +813,21 @@ def main(argv: Sequence[str] | None = None, eval_prf: EvalPrf | None = None) -> 
                 shares.append(unwrap_share(vault, label, eval_prf))
                 print(f"The key '{label}' unlocked its part.", file=err)
             result = finish(vault, shares)
-        for w in result["warnings"]:
-            print("WARNING: the description at the top of this file was altered after it was written. "
-                  "The contents below are genuine; the details shown here are the authentic ones.", file=err)
-            break
+        if "header-version-altered" in result["warnings"]:
+            print(f"WARNING: THIS MAY BE AN OUT-OF-DATE COPY. The outside of the file says version {vault['generation']} "
+                  f"({vault['updated']}); the contents are version {result['generation']} ({result['updated']}). "
+                  "The text below was written by two keyholders, but it may have been replaced since. "
+                  "Compare the version with the printed guide and try every other copy of the file.", file=err)
+        if "header-keys-altered" in result["warnings"]:
+            print("WARNING: the list of keys on the outside of this file was altered after it was written. "
+                  "The list shown below is the authentic one.", file=err)
         print(f"Opened. Version {result['generation']}, last changed {result['updated']}.", file=err)
         print("Keys enrolled: " + ", ".join(k["label"] for k in result["keys"]), file=err)
         print("-" * 60, file=err)
+        try:  # a terminal that cannot show a character must not lose the rest of the text
+            sys.stdout.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
         sys.stdout.write(result["text"])
         if not result["text"].endswith("\n"):
             sys.stdout.write("\n")

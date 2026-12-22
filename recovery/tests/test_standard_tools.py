@@ -50,7 +50,7 @@ def test_age_cli_decrypts_the_payload(tmp_path, capsys):
     head = (tmp_path / "share-key-a.age").read_bytes().split(b"\n")
     assert head[0] == b"age-encryption.org/v1" and head[1].startswith(b"-> age-encryption.org/fido2prf ")
     # Decrypting them needs hardware. Stand in for that one step, writing the shares as `age -d` would.
-    vault = g.parse_vault((V / name).read_text())
+    vault = g.parse_vault_bytes((V / name).read_bytes())
     for label, short in (("Key B", "b"), ("Key D", "d")):
         (tmp_path / f"share-{short}.bin").write_bytes(g.unwrap_share(vault, label, authenticator()))
     capsys.readouterr()

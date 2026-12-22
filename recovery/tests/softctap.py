@@ -31,6 +31,7 @@ class SoftCtapDevice(CtapDevice):
         self.signing = ec.generate_private_key(ec.SECP256R1())
         self.assertions = 0
         self.salts_seen = []
+        self.pin_attempts = 0
 
     capabilities = CAPABILITY.CBOR
 
@@ -74,6 +75,7 @@ class SoftCtapDevice(CtapDevice):
             if self.retries == 0:
                 raise CtapError(CtapError.ERR.PIN_BLOCKED)
             self.retries -= 1
+            self.pin_attempts += 1
             if P2.decrypt(shared, req[6]) != hashlib.sha256(self.pin.encode()).digest()[:16]:
                 raise CtapError(CtapError.ERR.PIN_INVALID)
             self.retries = 8

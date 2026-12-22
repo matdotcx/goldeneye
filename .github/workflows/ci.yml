@@ -43,8 +43,11 @@ jobs:
       - name: Unit tests (every pair, single keys, tampering, the prototype's attack, vectors)
         run: npm run test:unit
 
-      - name: Recovery tool tests (independent implementation, age CLI, CTAP2 layer)
-        run: python -m pytest -q recovery/tests
+      - name: Recovery tool tests (independent implementation, age CLI, CTAP2 layer, agreement with the page on 4,000 altered files)
+        run: python -m pytest -q -rs recovery/tests
+
+      - name: Mutation check (remove each safety check in turn; the tests must fail)
+        run: node tools/mutation-check.mjs
 
       - name: Helper tests
         run: cd helper && go vet ./... && test -z "$(gofmt -l .)" && go test ./...
@@ -58,6 +61,9 @@ jobs:
           (cd /tmp/second && tools/make-kit.sh > /dev/null)
           diff /tmp/first /tmp/second/release/SHA256SUMS
           cat release/BUILD-INFO.txt
+
+      - name: Install the recovery tool from the kit alone and open a vector with it
+        run: tools/check-kit-offline.sh
 
       - name: End-to-end tests in Chromium with virtual hardware keys
         run: npm run test:e2e

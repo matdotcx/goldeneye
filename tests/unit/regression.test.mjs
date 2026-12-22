@@ -13,7 +13,10 @@ import { Decrypter, armor } from "age-encryption";
 import { chacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { extract } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { openVault, checkKey, parseVault } from "../../src/vault.js";
+import { openVault, checkKey, parseVault, unlockShare } from "../../src/vault.js";
+import { base64nopad } from "@scure/base";
+import { prfInputs, stanzaKey } from "../../src/fido2prf.js";
+import { softAuthenticator } from "../lib/softkey.mjs";
 import { decodeIdentity } from "../../src/identity.js";
 import { LABEL } from "../../src/fido2prf.js";
 import { toHex, utf8 } from "../../src/bytes.js";
@@ -93,7 +96,7 @@ function tryAesGcm(key, blob) {
   }
 }
 
-test("the prototype's key derivation, and variants of it, open nothing in the stored data", async () => {
+test("the prototype's own attack, replayed on a new file: keys hashed from stored values open nothing", async () => {
   const { ages } = everyPublicString();
   const candidates = candidateKeys();
   assert.ok(candidates.length > 1000, `only ${candidates.length} candidates`);
@@ -155,13 +158,75 @@ test("identical public data without the hardware secret fails: the key is not in
   await assert.rejects(openVault(vault, ["Key A", "Key B"], auth), code("wrong-key"));
 });
 
-test("the file contains no key-derived value in the clear", () => {
-  // The PRF outputs and stanza keys of the real keys for the nonces actually used must not appear anywhere.
-  const hay = file + Buffer.from(JSON.stringify(stored.keys.map((k) => armor.decode(k.share.join("\n") + "\n")))).toString("hex");
-  for (const k of keys) {
-    for (const secret of [k.credRandomWithUV, k.credRandomWithoutUV]) {
-      assert.ok(!hay.includes(toHex(secret)) && !hay.includes(Buffer.from(secret).toString("base64")));
-    }
+// Every secret value that exists while a vault is made or opened, in every
+// spelling a careless change might write it in, must be absent from the file:
+// the vault secret, all eight shares, each key's hardware secrets, PRF outputs
+// and stanza key, and every age file key.
+function everySecretValue(created, opened) {
+  const out = [["vault secret", created.secret]];
+  const vault = created.vault;
+  vault.keys.forEach((entry, i) => {
+    const key = keys[i];
+    const stanza = readAge(entry.share).stanzas[0];
+    const { first, second } = prfInputs(base64nopad.decode(stanza.args[1]));
+    const p1 = key.prf(first), p2 = key.prf(second);
+    const k = stanzaKey({ first: p1, second: p2 });
+    out.push([`${entry.label} CredRandom (UV)`, key.credRandomWithUV], [`${entry.label} CredRandom (no UV)`, key.credRandomWithoutUV]);
+    out.push([`${entry.label} PRF 1`, p1], [`${entry.label} PRF 2`, p2], [`${entry.label} stanza key`, k]);
+    out.push([`${entry.label} file key`, chacha20poly1305(k, new Uint8Array(12)).decrypt(stanza.body)]);
+  });
+  opened.shares.forEach((s, i) => out.push([`share ${i}`, s], [`share ${i} without x`, s.subarray(0, 32)]));
+  opened.payload.spare_shares.forEach((s, i) => out.push([`spare share ${i}`, Buffer.from(s, "hex")]));
+  return out;
+}
+
+function findLeaks(fileText, secrets) {
+  const v = JSON.parse(fileText);
+  const raw = Buffer.concat([v.payload, ...v.keys.map((k) => k.share)].map((l) => Buffer.from(armor.decode(l.join("\n") + "\n"))));
+  const hays = [Buffer.from(fileText, "utf8"), raw];
+  const found = [];
+  for (const [name, value] of secrets) {
+    const b = Buffer.from(value);
+    const b64 = b.toString("base64").replace(/=+$/, "");
+    const spellings = [b, b.toString("hex"), b.toString("hex").toUpperCase(), b64, b64.replace(/\+/g, "-").replace(/\//g, "_"), Buffer.from(b).reverse()];
+    // base64 of the value at the three possible alignments inside a longer run
+    for (const pad of [1, 2]) spellings.push(Buffer.concat([Buffer.alloc(pad), b]).toString("base64").slice(4, -4));
+    for (const hay of hays) for (const sp of spellings) if (hay.includes(sp)) found.push(name);
   }
-  assert.ok(webcrypto); // keeps the import honest on older Node
+  return [...new Set(found)];
+}
+
+test("no secret value of any kind appears in the file", async () => {
+  const fx = await makeVault(3);
+  const vault = parseVault(fx.file);
+  const auth = softAuthenticator(fx.keys);
+  const shares = [];
+  for (const k of vault.keys) shares.push((await unlockShare(vault, k.label, auth)).share);
+  const opened = await openVault(vault, ["Key A", "Key B"], auth);
+  const secrets = everySecretValue(fx.created, { shares, payload: opened.payload });
+  assert.ok(secrets.length >= 1 + 3 * 6 + 3 * 2 + 5, "the list of secrets is complete");
+  assert.ok(secrets.every(([, s]) => s.length >= 16 && s.some((b) => b !== 0)), "no secret was wiped before the search");
+  assert.deepEqual(findLeaks(fx.file, secrets), []);
+
+  // The search itself is tested: plant each secret in turn, in a place and a
+  // spelling a faulty change might use, and it must be found.
+  const plant = (fn) => {
+    const v = JSON.parse(fx.file);
+    fn(v);
+    return JSON.stringify(v, null, 2);
+  };
+  const [, secret] = secrets[0];
+  const share = shares[2];
+  assert.deepEqual(findLeaks(plant((v) => (v.about += toHex(secret))), secrets), ["vault secret"]);
+  assert.deepEqual(findLeaks(plant((v) => (v.vault_id = Buffer.from(secret).toString("base64"))), secrets), ["vault secret"]);
+  assert.ok(findLeaks(plant((v) => (v.about = Buffer.from(share).toString("base64url"))), secrets).includes("share 2"));
+  assert.ok(findLeaks(plant((v) => (v.keys[0].label = toHex(share.subarray(0, 32)))), secrets).includes("share 2 without x"));
+  const inArmour = plant((v) => {
+    const bytes = Buffer.concat([Buffer.from(armor.decode(v.payload.join("\n") + "\n")), Buffer.from(secret)]);
+    v.payload = armor.encode(bytes).split("\n").filter((l) => l !== "");
+  });
+  assert.deepEqual(findLeaks(inArmour, secrets), ["vault secret"]);
+  for (const [name, value] of secrets) {
+    assert.ok(findLeaks(plant((v) => (v.about = `x${toHex(value)}x`)), secrets).includes(name), name);
+  }
 });
