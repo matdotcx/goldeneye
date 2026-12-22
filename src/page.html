@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Goldeneye</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header>
+  <h1>Goldeneye</h1>
+  <p class="tagline">A vault that opens with any two of its keys.</p>
+</header>
+
+<main>
+  <p id="status" role="alert" hidden></p>
+
+  <section id="view-problem" hidden>
+    <h2>This page cannot work from here</h2>
+    <p id="problem-text"></p>
+    <p>Goldeneye has to be opened at an address beginning <code>http://localhost</code>. Start the helper program kept with this page (named <code>goldeneye-helper</code>), or follow the printed guide.</p>
+  </section>
+
+  <section id="view-home" hidden>
+    <p class="notice">This is a prototype that has not yet been independently reviewed. Do not rely on it alone.</p>
+    <p>You need the vault file, and the hardware keys with their PINs. This page works with the network disconnected and never sends anything anywhere.</p>
+    <div class="choices">
+      <button id="go-open" type="button" class="primary">Open a vault<span>Two keys and their PINs are needed</span></button>
+      <button id="go-check" type="button">Check a key<span>Prove one key, its PIN and the file still work. Nothing is revealed</span></button>
+      <button id="go-create" type="button">Create a new vault<span>For the owner. Every key must be present</span></button>
+    </div>
+  </section>
+
+  <section id="view-file" hidden>
+    <h2 id="file-title">Choose the vault file</h2>
+    <p>The file's name usually begins <code>goldeneye-vault</code> and ends <code>.json</code>.</p>
+    <p><label for="file">Vault file</label><br><input id="file" type="file" accept=".json,application/json"></p>
+    <div id="summary" hidden>
+      <h3>This vault</h3>
+      <dl>
+        <dt>Keys</dt><dd id="sum-keys"></dd>
+        <dt>Version of this copy</dt><dd id="sum-version"></dd>
+      </dl>
+      <p id="origin-problem" class="warning" hidden></p>
+      <div id="key-picker">
+        <h3 id="pick-title"></h3>
+        <p id="pick-help"></p>
+        <div id="key-buttons" class="keys"></div>
+      </div>
+    </div>
+    <p><button type="button" class="back">Start again</button></p>
+  </section>
+
+  <section id="view-prompt" hidden>
+    <h2 id="prompt-title"></h2>
+    <ol>
+      <li>Remove any other hardware key from the computer.</li>
+      <li id="prompt-insert"></li>
+      <li>Press Continue. The browser will ask for the key's PIN, then ask you to touch the key.</li>
+    </ol>
+    <p class="warning">Do not guess a PIN. After eight wrong PINs a key locks permanently.</p>
+    <p><button id="prompt-continue" type="button" class="primary">Continue</button> <button id="prompt-cancel" type="button">Cancel</button></p>
+    <p id="prompt-waiting" hidden>Waiting for the key. Follow the browser's instructions.</p>
+  </section>
+
+  <section id="view-checked" hidden>
+    <h2>This key works</h2>
+    <p id="checked-text"></p>
+    <p>Nothing was revealed. Opening the vault needs two keys.</p>
+    <p><button type="button" class="back">Finish</button></p>
+  </section>
+
+  <section id="view-text" hidden>
+    <h2>The vault is open</h2>
+    <p id="text-warning" class="warning" hidden>The description at the top of this copy of the file was altered after it was written. The contents below are genuine, and the details shown here are the authentic ones, but this copy cannot be changed. If you need to change it, copy the text and create a new vault.</p>
+    <dl>
+      <dt>Version</dt><dd id="text-version"></dd>
+      <dt>Keys enrolled</dt><dd id="text-keys"></dd>
+    </dl>
+    <pre id="text" tabindex="0"></pre>
+    <p><button id="copy" type="button">Copy the text</button> <button id="close" type="button" class="primary">Hide the text and finish</button></p>
+    <details id="owner-tools">
+      <summary>For the owner: change this vault</summary>
+      <p><button id="go-edit" type="button">Change the text</button> <button id="go-add" type="button">Add a key</button> <button id="go-rekey" type="button">Re-key into a new vault</button></p>
+      <p>Changing the text or adding a key writes a new file. Every keyholder needs the new file; old copies still open with the old text.</p>
+    </details>
+  </section>
+
+  <section id="view-edit" hidden>
+    <h2>Change the text</h2>
+    <p><label for="edit-text">Text to store</label></p>
+    <textarea id="edit-text" rows="14" spellcheck="false" autocomplete="off"></textarea>
+    <p><button id="edit-save" type="button" class="primary">Write the new file</button> <button id="edit-cancel" type="button">Cancel</button></p>
+  </section>
+
+  <section id="view-add" hidden>
+    <h2>Add a key</h2>
+    <p>The new key needs a FIDO2 PIN. If it has none, the browser will ask you to set one. Write the PIN down and keep it apart from the key.</p>
+    <p><label for="add-label">Name for the new key, as you will write it on the key</label><br><input id="add-label" type="text" maxlength="40" autocomplete="off"></p>
+    <p><button id="add-start" type="button" class="primary">Continue</button> <button id="add-cancel" type="button">Cancel</button></p>
+  </section>
+
+  <section id="view-create" hidden>
+    <h2>Create a new vault</h2>
+    <p id="rekey-note" class="warning" hidden>Re-keying does not affect copies of the old file. A key you leave out can still open any old copy together with one other key. After re-keying, change the secrets themselves (for example the master passphrase), store the new ones here, and destroy old copies where you can.</p>
+    <p id="create-browser-note" class="warning" hidden></p>
+    <p>Give each key a short, neutral name and write the same name on the key. Do not use names of people or places: the names are visible to anyone who has the file. Three or more keys are recommended, so that one lost key or forgotten PIN is not the end of the vault.</p>
+    <div id="create-keys"></div>
+    <p><button id="create-add-key" type="button">Add another key</button></p>
+    <p><label for="create-text">Text to store</label></p>
+    <textarea id="create-text" rows="14" spellcheck="false" autocomplete="off"></textarea>
+    <p>You will be asked for each key in turn, twice: once to enrol it and once to give it its part of the vault. Each key needs a FIDO2 PIN; if it has none, the browser will ask you to set one.</p>
+    <p><button id="create-start" type="button" class="primary">Start</button> <button type="button" class="back">Cancel</button></p>
+  </section>
+
+  <section id="view-saved" hidden>
+    <h2 id="saved-title">The vault file is ready</h2>
+    <p><a id="download" class="button primary" download>Save the vault file</a></p>
+    <dl>
+      <dt>File name</dt><dd id="saved-name"></dd>
+      <dt>Version</dt><dd id="saved-version"></dd>
+      <dt>SHA-256 of the file</dt><dd id="saved-hash" class="mono"></dd>
+    </dl>
+    <ol>
+      <li>Save the file now. Nothing is kept by this page: if you close it without saving, the file is gone.</li>
+      <li>Test it before you rely on it: open it with two keys, and use "Check a key" for every key.</li>
+      <li>Give every keyholder a copy, and keep copies yourself. The file is safe to copy anywhere.</li>
+      <li>Write the version number on the printed guide.</li>
+    </ol>
+    <p><button type="button" class="back">Finish</button></p>
+  </section>
+</main>
+
+<footer>
+  <p>Goldeneye <span id="build">__VERSION__</span>. This page makes no network connections and stores nothing in the browser.</p>
+</footer>
+<script>__SCRIPT__</script>
+</body>
+</html>
