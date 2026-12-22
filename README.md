@@ -1,198 +1,119 @@
-# Goldeneye: Dual YubiKey Inheritance Vault
+# Goldeneye
 
 > **WARNING: Goldeneye is a prototype. Do not use it to protect real secrets.**
 >
-> **A vault can be decrypted without either YubiKey.** The encryption key is derived from the two keys' credential IDs and a salt, and none of these is secret. The IDs and the salt are stored with the encrypted data, so anyone who has a full copy or backup of it can open the vault.
+> **Vaults made by the original prototype can be decrypted without either YubiKey.** Its encryption key was derived from the two keys' credential IDs and a salt, none of which is secret, and all of which were stored with the encrypted data. Its server API returned stored data without a login and did not verify the YubiKey signature on uploads. **If you stored anything real in that version, treat it as exposed and change it.** That code has been deleted from this branch.
 >
-> **The server API is not safe to put online either.** It lists and returns stored data without a login, and it does not verify the YubiKey signature on uploads.
->
-> **If you have stored anything real in Goldeneye, treat it as exposed and change it.** The rest of this documentation describes what the design was meant to do, and its security claims do not hold.
+> **The replacement in this repository has not been tested on real hardware keys, has not been through a recovery drill, and has not been reviewed by an independent human cryptographer.** Its security claims are backed by automated tests against software models only. An automated adversarial review of its first build found that the holder of one key could forge a vault that opened without warning; that and the review's other findings are fixed ([`docs/security/review.md`](docs/security/review.md)), but a design in which one review finds a flaw of that size has not yet earned trust. Until the owner removes this warning, store dummy text only.
 
-A cryptographic inheritance vault implementing true two-party control using dual YubiKey authentication for secure password inheritance.
+Goldeneye holds a small amount of text, such as a password manager's master passphrase and instructions, so that **any two of N hardware keys can open it and one alone cannot**. It is meant to be opened once, possibly many years from now, by people who are not technical, with none of the owner's servers, domains or accounts still running.
 
-## Overview
+It is one self-contained web page and one encrypted file. There is no server.
 
-Goldeneye enables secure storage of sensitive data (primarily password vault master passphrases) that can only be accessed when **both** YubiKeys are present and authenticated. This creates a cryptographically enforced "dead man's switch" perfect for inheritance scenarios where trusted parties must collaborate to access critical passwords.
+**It is not a dead man's switch.** Two keyholders can open the vault at any time, including while the owner is alive. Whether that is acceptable depends on who holds the keys. For many people a sealed letter with a solicitor is the better answer; [`docs/DESIGN.md`](docs/DESIGN.md) section 13 compares the options honestly.
 
-## How It Works
+## How it works
 
-### Core Security Model
-- **True Two-Party Control**: Neither YubiKey alone can decrypt stored data
-- **Physical Possession Required**: Both hardware keys must be physically present
-- **WebAuthn Authentication**: Phishing-resistant FIDO2 protocol
-- **Client-Side Cryptography**: No server dependencies or network transmission
-
-### Cryptographic Architecture
-
-```
-Key Derivation: SHA-256(credentialID1 + credentialID2 + salt)
-Encryption: AES-GCM-256
-Authentication: WebAuthn/FIDO2 signatures
-Storage: Browser localStorage (encrypted) + Server persistence (optional)
+```mermaid
+flowchart LR
+    K1["Key A + PIN"] --> S1["share 1"]
+    K2["Key B + PIN"] --> S2["share 2"]
+    K3["Key C + PIN"] --> S3["share 3"]
+    S1 & S2 -->|"any two"| SEC["vault secret"]
+    S3 -.-> SEC
+    SEC --> T["the text"]
 ```
 
-## Usage Scenarios
+- A random 32-byte secret is split into shares with Shamir's scheme, threshold two.
+- Each share is encrypted in a standard [age](https://age-encryption.org) file to one hardware key, using a secret that the key computes internally (WebAuthn PRF, which is CTAP2 `hmac-secret`) and releases only after its PIN and a touch.
+- The text is encrypted in an age file under the vault secret.
+- The vault file contains nothing secret. Copy it anywhere.
 
-### Initial Setup (Key Owner)
-1. Insert first YubiKey and authenticate via WebAuthn
-2. Insert second YubiKey and authenticate  
-3. Enter master password/passphrase to encrypt
-4. Distribute one key to each trusted inheritor
+Every ciphertext is a standard age file. The only thing Goldeneye adds is the two-of-N split, specified in [`docs/FORMAT.md`](docs/FORMAT.md).
 
-### Access Recovery (Inheritors)
-1. Both inheritors meet with their respective YubiKeys
-2. Both keys authenticate via WebAuthn (proof of possession)
-3. System reconstructs encryption key from credential IDs
-4. Master passphrase is decrypted and displayed
-5. Use passphrase to access password vault
+## Three ways to open a vault
 
-## Technical Implementation
+| Route | What it needs | For |
+|---|---|---|
+| The page, served on `localhost` by the bundled helper | A laptop or desktop with Chrome, Edge or Firefox | The keyholders |
+| `recovery/goldeneye_recover.py` | Python 3.11 to 3.14 already on the computer; the kit carries the packages. Talks to the key over USB directly, with no browser. | A technical helper, or when browsers fail |
+| `age`, `age-plugin-fido2prf` and a Shamir combine | Standard tools, which are not in the kit and must be obtained first | A specialist, if Goldeneye's code is lost or distrusted |
 
-### Why These Design Choices?
+None needs a domain or the owner. The first needs no network at all; the second needs none if Python is present; the third needs one to fetch its tools. The keys are bound to the name `localhost`, so there is no domain that can lapse or be bought by someone else.
 
-**Credential IDs vs Authentication Signatures**
-- WebAuthn signatures include counters/challenges that change each use
-- Credential IDs remain stable, enabling deterministic key derivation
-- Allows reliable encryption/decryption cycles
+## What is proved, and what is not
 
-**localStorage vs Session Storage**
-- Inheritance scenarios require indefinite data persistence
-- Data remains available until inheritors access it
-- Acceptable security risk since data requires both keys to decrypt
+| | |
+|---|---|
+| **Proved by tests in this repository** | No secret value of any kind (vault secret, shares, hardware outputs, wrapping keys, file keys) appears in a vault file, and keys presenting identical public data without the hardware secret open nothing. Every pair of N keys opens the vault and no single key does (N = 2 to 5, and in a real browser with virtual keys). The forgery by one keyholder that the review found is refused by both readers. Tampered, truncated, spliced, re-encoded and wrong-version files fail with a specific plain-language error. An independent Python implementation opens the same files and gives the same verdict as the page on over four thousand altered ones. The stock `age` command decrypts the payload. The page makes no network requests and stores nothing. The recovery tool installs from the kit with the package index disabled and opens a vector. The build is reproducible. Removing any one of seventeen safety checks makes the tests fail. |
+| **Assumed** | That real YubiKeys and real browsers behave as the WebAuthn and CTAP specifications say, and as the software models used in the tests do. That the pinned libraries (`age-encryption`, `shamir-secret-sharing`, `@noble/*`, python `cryptography` and `fido2`) are correct. |
+| **Not proved** | That there is no further flaw of the kind the review found. The review was automated and by one reviewer; the tests show the presence of the checks listed, not the absence of other holes. |
+| **Untested** | Everything involving a real hardware key: every browser and operating system, the recovery tool's USB layer on real devices, `age-plugin-fido2prf` against these files, and the printed guide in the hands of a non-technical person. See [`docs/HARDWARE-TESTS.md`](docs/HARDWARE-TESTS.md). |
 
-**Client-Side Only Architecture**
-- No reliance on external servers or infrastructure
-- Minimized attack surface by eliminating network components
-- Functions independently of server uptime
-- Sensitive data never leaves user's device
+## Documents
 
-### Security Features
+| | |
+|---|---|
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Threat model, construction, decisions and their arguments, residual risks, alternatives, open questions |
+| [`docs/FORMAT.md`](docs/FORMAT.md) | The file format, complete enough to implement from |
+| [`docs/OWNER-GUIDE.md`](docs/OWNER-GUIDE.md) | Setting up, the kit, the yearly check, adding and revoking keys |
+| [`docs/guide/recovery-guide.html`](docs/guide/recovery-guide.html) | The two-page printed guide for keyholders |
+| [`docs/RECOVERY-BY-HAND.md`](docs/RECOVERY-BY-HAND.md) | Opening a vault without the page |
+| [`docs/HARDWARE-TESTS.md`](docs/HARDWARE-TESTS.md) | The manual test script for real keys, and its results (all untested so far) |
+| [`docs/security/analysis.md`](docs/security/analysis.md) | What was wrong with the prototype, and how each point is answered |
+| [`docs/security/review.md`](docs/security/review.md) | Adversarial review of the rebuilt code: findings, fixes, and what was left |
+| [`test-vectors/v1/`](test-vectors/v1) | Vault files and every intermediate value, for other implementations |
 
-**Cryptographic Security**
-- Mathematical requirement for both keys
-- Non-repudiation through WebAuthn signatures
-- Forward secrecy via unique salts per encryption
-- Authenticated encryption prevents tampering
+## Building and testing
 
-**Physical Security**
-- Hardware security modules (YubiKeys) provide tamper resistance
-- Offline operation eliminates network attack vectors
-- Inheritance model distributes keys to separate parties
+Needs Node 22, Go 1.27.5 or later and Python 3.11 or later. On macOS with MacPorts:
 
-## Security Analysis
-
-### Protected Against
-- Single key compromise
-- Malware/XSS attacks (data encrypted until both keys present)
-- Server compromise (no server dependency)
-- Phishing (WebAuthn provides resistance)
-- Man-in-the-middle (local-only operation)
-
-### Potential Attack Vectors
-- Physical theft of both keys (mitigated by key distribution)
-- Malicious JavaScript during decryption display
-- Browser/OS level compromise during authentication
-- Social engineering of both inheritors simultaneously
-
-### Known Limitations
-- Browser storage accessible to domain JavaScript
-- Client-side crypto vulnerable to browser/OS compromise
-- No hardware attestation of authentic YubiKey devices
-- Decrypted data visible in DOM during display
-- No key recovery mechanism for lost YubiKeys
-
-## Requirements
-
-- WebAuthn-capable browser (Chrome, Firefox, Safari, Edge)
-- HTTPS context (required for WebAuthn)
-- Two YubiKey devices (or compatible FIDO2 hardware keys)
-
-## File Structure
-
-```
-goldeneye/
-├── index.html                    # Main user interface
-├── vault-api.php                 # Server-side API for persistence and backups
-├── admin/                        # Admin panel files
-│   ├── index.html               # Admin interface
-│   └── goldeneye-admin.js       # Admin panel JavaScript
-├── enrollment-persistence.md    # Enrollment system documentation
-├── README.md                    # This file
-└── docs/                        # Comprehensive documentation
-    ├── overview/                # System architecture and features
-    ├── deployment/              # Installation and configuration
-    ├── features/                # Feature-specific documentation
-    ├── security/                # Security analysis and guidelines
-    └── development/             # Testing and development guides
+```bash
+sudo port install nodejs22 npm10 go python313 py313-pip age
 ```
 
-## Data Storage and Portability
+```bash
+npm ci
+```
 
-### Local Storage
-All encrypted data is stored in browser `localStorage` under the current domain:
-- Encrypted master passphrase
-- Initialization vector (IV) for AES-GCM
-- Salt for key derivation
-- YubiKey credential IDs
+```bash
+npm run test:unit
+```
 
-### Server Persistence (Admin Panel)
-The admin panel now includes automatic server synchronization:
-- YubiKey enrollments persist across browsers and devices
-- Git-based backup system for version history
-- No expiration for enrollment data
-- See [enrollment-persistence.md](docs/features/enrollment-persistence.md) for full details
+```bash
+python3 -m pip install -r recovery/requirements-dev.txt
+```
 
-### Backup and Recovery
+```bash
+python3 -m pytest recovery/tests
+```
 
-The encrypted data blob is **fully portable** and can be backed up for inheritance scenarios:
+```bash
+npx playwright install chromium
+```
 
-1. **Export**: The localStorage data can be copied/exported to files, USB drives, or cloud storage
-2. **Restore**: The blob can be restored to any compatible browser on the same domain
-3. **Decrypt**: The same two YubiKeys will successfully decrypt the restored data
+```bash
+npm run test:e2e
+```
 
-**Why this works**: The encrypted blob contains the original salt used for key derivation. Since YubiKey credential IDs are stable, the same keys + same salt = identical decryption key.
+```bash
+tools/make-kit.sh
+```
 
-**Critical Requirements**:
-- The blob must be restored to the **same domain** where the keys were enrolled
-- Both **original YubiKeys** must be available (credential IDs are device-specific)
-- The **complete localStorage data** must be preserved (partial data will fail)
+`tools/make-kit.sh` writes the kit and its `SHA256SUMS` to `release/`. The same commit and toolchain give the same bytes; CI builds twice and compares.
 
-This portability makes Goldeneye practical for inheritance - the encrypted vault can be stored in multiple secure locations alongside instructions for inheritors.
+## Layout
 
-## Deployment
+| Path | |
+|---|---|
+| `src/vault.js`, `src/fido2prf.js`, `src/identity.js` | The cryptographic core. No DOM, no hardware; runs in Node for tests. |
+| `src/webauthn.js` | The only code that talks to hardware keys from the page |
+| `src/app.js`, `src/page.html`, `src/style.css` | The page |
+| `helper/` | The localhost helper (Go, standard library only) |
+| `recovery/` | The independent Python recovery tool and its tests |
+| `tests/unit`, `tests/e2e` | JavaScript unit tests; browser tests with virtual hardware keys |
+| `tools/` | Build, kit and test-vector scripts |
 
-Goldeneye is designed as a single, self-contained HTML file for maximum portability and security:
+## Licence
 
-1. Serve `index.html` over HTTPS (required for WebAuthn)
-2. No additional dependencies or server-side components needed
-3. Can be hosted on any static file server
-
-For detailed deployment instructions, see [docs/deployment/installation.md](docs/deployment/installation.md).
-
-## Inheritance Best Practices
-
-1. **Test the system** before distributing keys
-2. **Create multiple backups** of the encrypted data blob
-3. **Document the process** for inheritors including domain location
-4. **Store backup information** about the hosting domain and recovery procedure
-5. **Consider key custody** - separate trusted parties
-6. **Plan for contingencies** - what if one key is lost?
-7. **Verify backup integrity** by testing restore process before deployment
-
-## Limitations
-
-- **No key rotation**: Cannot update enrolled YubiKeys
-- **Single domain binding**: Credentials tied to specific domain
-- **No audit logging**: No record of access attempts
-- **No backup recovery**: Lost YubiKeys = permanent data loss
-- **Limited data size**: Optimized for passphrases, not large files
-
-## Security Notice
-
-This system implements cryptographically sound two-party control but should be thoroughly evaluated for your specific threat model. Consider professional security review for high-value inheritance scenarios.
-
-For detailed security analysis, see [docs/security/analysis.md](docs/security/analysis.md).
-
-## License
-
-This project is provided as-is for educational and personal use. Review and understand the security implications before using for critical data.
+No licence has been chosen yet. Until the owner adds one, the code is published for inspection only.

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Goldeneye recovery guide</title>
+<style>
+@page { size: A4; margin: 11mm 15mm; }
+html { font: 9.5pt/1.28 Georgia, "Times New Roman", serif; color: #000; }
+body { margin: 0 auto; max-width: 178mm; }
+h1 { font-size: 17pt; margin: 0 0 1mm; font-weight: normal; border-bottom: 2pt double #000; padding-bottom: 1.5mm; }
+h2 { font-size: 12pt; margin: 3.5mm 0 1.2mm; }
+p, ol, ul, table { margin: 0 0 1.8mm; }
+ol, ul { padding-left: 6mm; }
+li { margin-bottom: 0.9mm; }
+.box { border: 1pt solid #000; padding: 2mm 3mm; margin: 2mm 0; }
+.fill { display: inline-block; border-bottom: 0.6pt solid #000; min-width: 38mm; height: 4.4mm; vertical-align: bottom; }
+.fill.long { min-width: 118mm; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 0.6pt solid #000; padding: 1mm 2mm; text-align: left; vertical-align: top; }
+code { font: 9pt ui-monospace, Menlo, Consolas, monospace; }
+.page { break-after: page; }
+.small { font-size: 8.8pt; }
+@media screen { body { padding: 10mm; } .page { border-bottom: 1px dashed #999; margin-bottom: 8mm; padding-bottom: 8mm; } }
+</style>
+</head>
+<body>
+
+<div class="page">
+<h1>Goldeneye: how to open the vault</h1>
+<p>You are reading this because the owner of this vault wanted you to be able to open it. It holds a short piece of text, usually a master passphrase and instructions. <strong>It takes two keyholders together.</strong> No one can do it alone, and nobody else can help: there is no company, website or helpline behind this. Take your time. Nothing here is urgent, and nothing you do on this page can damage the vault.</p>
+
+<div class="box">
+<strong>You need, in one room:</strong>
+<ul>
+<li><strong>Two of the hardware keys</strong> (small USB devices, each with a name written on it), and <strong>the PIN for each</strong>.</li>
+<li><strong>The Goldeneye USB stick</strong> (any keyholder's copy will do).</li>
+<li><strong>A laptop or desktop computer</strong> (Windows, Mac or Linux) with Chrome, Edge or Firefox. Not a phone or tablet. Do not use Safari.</li>
+<li>Pen and paper.</li>
+</ul>
+</div>
+
+<h2>Steps</h2>
+<ol>
+<li><strong>Disconnect the computer from the internet.</strong> Turn off Wi-Fi and unplug any network cable. Goldeneye does not need the internet, and this keeps the text private.</li>
+<li><strong>Plug in the Goldeneye USB stick</strong> and open it. You will see a file called <code>goldeneye.html</code>, a vault file whose name begins <code>goldeneye-vault</code>, and a program called <code>goldeneye-helper</code> for each kind of computer.</li>
+<li><strong>Start the helper for your computer</strong> by double-clicking it:
+  <ul>
+  <li>Windows: <code>goldeneye-helper-windows.exe</code></li>
+  <li>Mac: <code>goldeneye-helper-mac</code> (Macs from before 2021: <code>goldeneye-helper-mac-intel</code>). If the Mac refuses to open it: open System Settings, Privacy &amp; Security, and press Open Anyway. On older Macs: hold Control, click the file, choose Open.</li>
+  <li>Linux: <code>goldeneye-helper-linux</code>. If double-clicking does nothing, see "Without the helper" overleaf.</li>
+  </ul>
+  A small black window appears and a browser opens a page titled <strong>Goldeneye</strong>. The address at the top of the browser must begin <code>http://localhost</code>. Leave the black window open. If Safari opened, copy the address into Chrome, Edge or Firefox instead.</li>
+<li>On the Goldeneye page, press <strong>Open a vault</strong>. Press the button to choose a file, and pick the vault file on the stick.</li>
+<li>The page lists the keys by name. <strong>Press the name written on the first key you have.</strong></li>
+<li><strong>Insert that key, and only that key.</strong> Press <strong>Continue</strong>. The browser asks for the key's PIN: type it carefully. Then the key's light flashes: touch the metal part of the key.</li>
+<li>The page says the first key has unlocked its part. <strong>Remove it.</strong> Press the name of the second key, insert it, press Continue, type its PIN, touch it.</li>
+<li><strong>The text appears.</strong> Write it down on paper, exactly, or press Copy if you will use it on this computer straight away. Check what you wrote.</li>
+<li>Press <strong>Hide the text and finish</strong>. Close the browser. Close the black window. Remove the stick and the key. Only then reconnect to the internet.</li>
+</ol>
+
+<div class="box">
+<strong>About PINs. Do not guess.</strong> Each key allows only eight wrong PINs in a row, then locks for good. After three wrong PINs it stops answering until you unplug it and plug it in again. If you are not sure of a PIN, stop, and use a different key instead: any two keys will do.
+</div>
+
+<h2>What the owner wrote for you</h2>
+<p>Names of the keys: <span class="fill long"></span></p>
+<p>Vault version on this stick: <span class="fill"></span> &nbsp; Date this stick was last refreshed: <span class="fill"></span></p>
+<p>Where the PINs are written down: <span class="fill long"></span></p>
+<p>What to do with the text once you have it: <span class="fill long"></span></p>
+<p><span class="fill long"></span></p>
+</div>
+
+<div>
+<h1>If it does not work, and the yearly check</h1>
+
+<h2>If something goes wrong</h2>
+<table>
+<tr><th style="width:38%">What you see</th><th>What to do</th></tr>
+<tr><td>"This page cannot work from here"</td><td>The page was opened by double-clicking <code>goldeneye.html</code>. Start the helper program instead (step 3). The address must begin <code>http://localhost</code>.</td></tr>
+<tr><td>The helper will not start</td><td>Try another computer. Or ask someone comfortable with computers to follow "Without the helper" below.</td></tr>
+<tr><td>"That key did not unlock its part", or "the wrong key was inserted"</td><td>Check that the name you pressed is the name written on the key in the computer, and that no other key is plugged in. Try again once. If the PIN may be wrong, stop and use a different key.</td></tr>
+<tr><td>The browser says the key is not recognised, or nothing happens when you touch it</td><td>Unplug the key, plug it in again, and try a different USB socket. Try a different browser (Chrome, Edge, Firefox).</td></tr>
+<tr><td>"This is not a Goldeneye vault file", or "damaged or has been altered"</td><td>This copy of the file is bad. Use the vault file from another keyholder's stick. Every copy with the same version number is as good as any other.</td></tr>
+<tr><td>"written by a different version of Goldeneye"</td><td>Use the <code>goldeneye.html</code> that is on the same stick as the vault file.</td></tr>
+<tr><td>A key is lost, broken, or locked</td><td>Use any other two keys. If fewer than two working keys remain, the vault cannot be opened by anyone.</td></tr>
+<tr><td>The text opens with a warning that this may be an out-of-date copy, or that the list of keys was altered</td><td>The text may be an old version. Compare the version shown with the one written overleaf, and open the vault file from every other stick. Tell the other keyholders that this copy was altered.</td></tr>
+</table>
+
+<h2>Without the helper (for someone comfortable with computers)</h2>
+<p class="small">Any web server on this computer that serves <code>goldeneye.html</code> at an address beginning <code>http://localhost</code> will do. With Python installed: open a terminal in the stick's folder, run <code>python3 -m http.server --bind 127.0.0.1 8642</code>, and browse to <code>http://localhost:8642/goldeneye.html</code>. With no browser at all: the stick also holds <code>recovery/goldeneye_recover.py</code> and <code>docs/RECOVERY-BY-HAND.md</code>, which open the vault from a terminal. The format is public and documented in <code>docs/FORMAT.md</code> on the stick. To check the page is the one the owner put there, work out its SHA-256 with the computer's own tools, not with anything on the stick (Mac or Linux: <code>shasum -a 256 goldeneye.html</code>; Windows: <code>certutil -hashfile goldeneye.html SHA256</code>), and compare it with this: <span class="fill long"></span></p>
+
+<h2>Once a year: check that it still works</h2>
+<p>Each keyholder does this alone, at home. It takes five minutes and reveals nothing: one key cannot open the vault.</p>
+<ol>
+<li>Follow steps 1 to 3 overleaf.</li>
+<li>Press <strong>Check a key</strong>, choose the vault file, press your key's name, insert the key, press Continue, type the PIN, touch the key.</li>
+<li>The page should say <strong>"This key works"</strong>. It also shows the version marked on the file. If that is not the one written overleaf, your stick holds an old copy: tell the owner.</li>
+<li>Tell the owner the result, including which browser and computer you used. If it failed, say exactly what the page said.</li>
+</ol>
+<p>The owner, once a year: collect the results; replace the contents of every stick with the current Goldeneye release and the current vault file; open the vault once with two keys; and check there are still at least three working keys with known PINs. If not, add a key.</p>
+<table class="small">
+<tr><th>Year</th><th>Key checked</th><th>Works?</th><th>Computer and browser</th><th>Stick refreshed?</th></tr>
+<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<p class="small">Two keyholders can open this vault at any time, not only after the owner's death. It was given to people the owner trusts not to.</p>
+</div>
+
+</body>
+</html>

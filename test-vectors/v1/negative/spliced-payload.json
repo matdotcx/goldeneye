@@ -1,0 +1,91 @@
+{
+  "format": "goldeneye-vault",
+  "version": 1,
+  "about": "This is a Goldeneye vault. It holds a small amount of encrypted text. Any two of the hardware keys named below, each with its PIN, can open it; one key alone cannot. It is opened with the Goldeneye page or the Goldeneye recovery tool kept with this file. The format is public: see docs/FORMAT.md in the Goldeneye source.",
+  "vault_id": "4bcbeacd17fd0899e707621078815c63",
+  "generation": 3,
+  "updated": "2027-02-01",
+  "threshold": 2,
+  "rp_id": "localhost",
+  "keys": [
+    {
+      "label": "Key A",
+      "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZPMEUUK53Y0U4APYA0F9KEDZG4K930KJVQH74HMTAZV8C30NTHMWRD9KX7CMPD35X7UM5S93H2UMZU4ZPC5",
+      "share": [
+        "-----BEGIN AGE ENCRYPTED FILE-----",
+        "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IGFnZS1lbmNyeXB0aW9uLm9yZy9maWRv",
+        "MnByZiBvV2h1VGo2VWNLRXYrTlJ0eFAvWWRnCklXT3FvR3k0THF6VnJaRHdGU0J6",
+        "a0VSSGtVUTNQa3JHUUdjMlhaY3ZOWEUKLS0tIDRON3hGZFJ1UEF5RWZRNUdzSms3",
+        "R2RaZEtsa1h4SU5FeTRydyszWng4U2cKn/QwGxRY/TAVHsn4bF9sEbzTHTF8hV83",
+        "D5FtdW55+08ddLvod6PNaWLrmAYdbNHkmwiA2rvY7T2jdHchBTjP9Ag=",
+        "-----END AGE ENCRYPTED FILE-----"
+      ]
+    },
+    {
+      "label": "Key B",
+      "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZPMG4DXZG3L28D8FVV0MN3YUM5JWMW93T0D59SV39S5RWGQEND0KCD9KX7CMPD35X7UM5S93H2UMZ5PHYTN",
+      "share": [
+        "-----BEGIN AGE ENCRYPTED FILE-----",
+        "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IGFnZS1lbmNyeXB0aW9uLm9yZy9maWRv",
+        "MnByZiBNaEhrbEVlQkVGQmdTc053S05QVVFBClRBRnZYc0JyV21WcVdzMHZBbmMz",
+        "WDkzN3JZcjNia0xzOVBXZWU5NG5YU2cKLS0tIGVSdW9IdVkvOXBvazV0by9tZDFG",
+        "ZWM3WGFNS1VNK3VJbkdjVGZmYk1kekEKHlV4A2HhJpdCOcbvsppXR5ro6oea2856",
+        "hGHKj3JS0q9V1pqN9JprCWB6H5EDrg3S5+JseQXhuzy0yUdo1iYZAG0=",
+        "-----END AGE ENCRYPTED FILE-----"
+      ]
+    },
+    {
+      "label": "Key C",
+      "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZP78L39MVTRHT9D6EHE4GHQXSCPD6E0GPFT8Y95KZMQN8H8UUFHJGD9KX7CMPD35X7UM5S93H2UMZP8727T",
+      "share": [
+        "-----BEGIN AGE ENCRYPTED FILE-----",
+        "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IGFnZS1lbmNyeXB0aW9uLm9yZy9maWRv",
+        "MnByZiBhR2o5cVpIV0xyTWFHL1N2V0ZPU1dRCmhYMG1kT0EwSGk1cHpFcXJGWEl4",
+        "ZHd2R05McXl2UnNPK0dFMnM1M1QrZTQKLS0tIDcwZG53ZXNwbjdXMFkvSTNhd1M5",
+        "dzB0UXZINVJ4MlRMZUFLN0Z6aHNGcGsKJYVw5M3s2XpqHdIP4RBzwXryzM/KuMPQ",
+        "KVeUclUsOu7kJNvSFzPM1owNjao1JgNWXjyjIRNGtNLFTflrA78a/5A=",
+        "-----END AGE ENCRYPTED FILE-----"
+      ]
+    },
+    {
+      "label": "Key D",
+      "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZQXCPRXJL8RM96530HXWZXNUJ7WX9F0J4JZCN2W4CMNHW7DS9UAGLD9KX7CMPD35X7UM5S93H2UMZD9D7X5",
+      "share": [
+        "-----BEGIN AGE ENCRYPTED FILE-----",
+        "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IGFnZS1lbmNyeXB0aW9uLm9yZy9maWRv",
+        "MnByZiB4aUNqVmR4L0dHSnl0WktWSWhTMkxBCm9CS3dQa0VaYXgyQXYxdmFqcTBs",
+        "WGNIdTZQNGQzMW9NOGU5SUphWEVoUWcKLS0tIHJHQW5tVmRCeXZRMUpSRXpsaTFp",
+        "dThmcUVycnBId0Nwa0FXdjNOY0EwY2cK3Q5ItyLNn+2oFezbMJMzDLoHI09sQP0t",
+        "oHBX46V51M5PFJUzMtuMTygNHI3dCo3u9TjkFej62gq0MYQ7kBOFz5c=",
+        "-----END AGE ENCRYPTED FILE-----"
+      ]
+    }
+  ],
+  "payload": [
+    "-----BEGIN AGE ENCRYPTED FILE-----",
+    "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCBPZ0hQeVdDa3FXQk1wdmpq",
+    "UU5HMkVRIDEwCjMyUTd5U3pYZGQ4eWtwbzdmZFMwOUhJbEJJNDg4b1kvZldHRWVS",
+    "NGlCWGMKLS0tIG4rQW1MSDJDT240YlorMWY5bWRneFVNYmZkKy8vNGRNVWoyYjN5",
+    "STlSTkEKSwhJp/Q1Z+AICH9PU2bOxg9Ml1KNKbjU4PsTQ7VTNjvtmCdm8qDDIxdS",
+    "D56yaPcjgFLsmIyVUPSgLL5M4DkeEL1+UbYzIkJmPxfeoixy+LyurGG0TXW0lQL4",
+    "T4TzquCxjGU0T6CyW9HW6AIEvFP5vlUNvGnDYVGvIiMGwlbY6JJtjf8ON10K8tIB",
+    "tYbhufT3ZWMOWYerNaNWMLjqli/WooqSZMtyKouDKL5JgIqVa1fjOCYsrFDO2tvy",
+    "z/XWGJj8jXWaeQcMKp1E4TET97YB8u4egcw21iVkczdI8O3p20XUB8//rlLsV6sC",
+    "U3RIbPlnpZ6kuKY34jZdQ/LDfV4zuwX1nlyEPlQTkr5DSgAwsDM7ZVe+Rofng9KP",
+    "R7jY2TfWpFpXw/Yxi46+LatvRriZxOG4e/BhAWKFslbJqI8L3SOf2w4kWK0/LVO5",
+    "lGr76UaFA5e0OwtuJ4jtcsQBiNih4NECN8Ex9zJTVYozytFyQ/mwNOudq/DHiLmq",
+    "1r7LQBl23//LWUyvMCwbUdEpxG6QgrXIzMTxbPjbZZbmtm9gg5RrfZzKkz5aZVAE",
+    "ax4aUgD+FuLx792qiM9LOU2ocaqiEUF8jsJ9ZUJyTcSApypJwdkbhVO4WtyUy5GD",
+    "8vI4GwCaB9fFsr4YLAYRj8PTNZFLYZ/1/KzZ72mKBgQlEYwawxmFqU+a208BPuvh",
+    "thrNxsgLK8e1J1ruiYVgqEgd7lTeKNVOvAdlcQRcEhvFSPhQ9DIe5FOWNFpnlvvS",
+    "bB61nWQr5+7XLMuS2eT1dbk+DNbHGspIZpB2aIivZ2X2wNc/7l3xnwgpnf/nprTA",
+    "m9rHEI+MVmHGWs5kGatjNEvOhyO0z+VFYSCFIuM8jTFB/XVI9Bh60dk3hHC7aG2/",
+    "7pDIEiGiohQxLSHCxNOsDvVgP8mpR12SXzsYFu+vdzUKIjMf7UtmcRgW5iI0+npx",
+    "FKkApzMTIZhwXhoqPPR47l2asEIpKgWbwCeoIzLmMwsqIkkd17c+NHLyQiJPN4Zg",
+    "eEgL11dUwPXiFS0MO1oncbqO30PamCWZGB1JBcvSKDWEq5U+8bZRgRC4SElkX9aP",
+    "TmT0XwQ+wV9zmFuFLyAbdHaImMk69WZhJb4HTfCsBnwWcQ6rpyhezMIzz/l1zALY",
+    "sNbJ/c5LQLLCD/APPHvwX7zFm1Ae2PzqQJU2k/uFvdop+UTttwbUTEryjm4wt35V",
+    "rzdjM/Ar1zH1zbuNG1oCvps/8w==",
+    "-----END AGE ENCRYPTED FILE-----"
+  ]
+}

@@ -1,0 +1,330 @@
+{
+  "description": "Goldeneye vault format v1 test vectors. All keys are software models with published secrets; nothing here is secret. See docs/FORMAT.md.",
+  "prf_model": "output = HMAC-SHA-256(cred_random_with_uv, SHA-256('WebAuthn PRF' || 0x00 || input))",
+  "files": {
+    "vault-gen1-3keys.json": {
+      "keys": [
+        "Key A",
+        "Key B",
+        "Key C"
+      ],
+      "generation": 1,
+      "updated": "2026-12-21",
+      "text": "DUMMY master passphrase: correct horse battery staple\nDUMMY instructions: none of this is real. Ünïcödé too.\n"
+    },
+    "vault-gen3-4keys.json": {
+      "keys": [
+        "Key A",
+        "Key B",
+        "Key C",
+        "Key D"
+      ],
+      "generation": 3,
+      "updated": "2027-02-01",
+      "text": "DUMMY master passphrase: correct horse battery staple\nDUMMY instructions: none of this is real. Ünïcödé too.\nDUMMY second generation.\n"
+    },
+    "rollback-payload.json": {
+      "keys": [
+        "Key A",
+        "Key B",
+        "Key C"
+      ],
+      "generation": 1,
+      "updated": "2026-12-21",
+      "text": "DUMMY master passphrase: correct horse battery staple\nDUMMY instructions: none of this is real. Ünïcödé too.\n",
+      "warnings": [
+        "header-version-altered",
+        "header-keys-altered"
+      ]
+    },
+    "resealed-payload.json": {
+      "keys": [
+        "Key A",
+        "Key B",
+        "Key C",
+        "Key D"
+      ],
+      "generation": 3,
+      "updated": "2027-02-01",
+      "text": "DUMMY replacement text\n"
+    }
+  },
+  "vault-gen3-4keys.json": {
+    "keys": [
+      {
+        "label": "Key A",
+        "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZPMEUUK53Y0U4APYA0F9KEDZG4K930KJVQH74HMTAZV8C30NTHMWRD9KX7CMPD35X7UM5S93H2UMZU4ZPC5",
+        "credential_id": "ef3ce5a9123f95e849d7a4b6cb448ad8b17da4c05fd5bed7d130f88be6bbedc3",
+        "cred_random_with_uv": "71a97feb7fbae6308f3a576345f08bb3e7c7422dc3ee0ec01e740abc0f173b41",
+        "cred_random_without_uv": "b59cdec222de30ce518d62ec8296cc37c3f6dab949d72409631b3ff9f5d91a18",
+        "stanza_nonce": "a1686e4e3e9470a12ff8d46dc4ffd876",
+        "prf_input_first": "6167652d656e6372797074696f6e2e6f72672f6669646f3270726601a1686e4e3e9470a12ff8d46dc4ffd876",
+        "prf_input_second": "6167652d656e6372797074696f6e2e6f72672f6669646f3270726602a1686e4e3e9470a12ff8d46dc4ffd876",
+        "hmac_secret_salt_first": "9b63b2f666cb500316b978139b9835199c3df6640acf8f5929a6047520d1e577",
+        "hmac_secret_salt_second": "2a1a7e2ea95281e1fa1325de5f9e70a0b68a33f1fd8b0aa39b51f7a29bfd950c",
+        "prf_output_first": "333aaec12a9cfaa8b234fe9bc96ec7dbb7a8f9c3a52440f7e3649e5f9e3c3c07",
+        "prf_output_second": "c9852ff49c11f5c7e36a29bb621d865704b09d226fafee8fa843d6d4b2341f7b",
+        "stanza_key": "ce49919d3404e2e4940bb72189a138038eac0e516bd31115b429ac36811d62ec",
+        "age_file_key": "375bc7bba584cb0e867658e11c1c5429",
+        "share": "36f9b8ce88aef3f9f1a0d21a815cc3b663b836263fc33cf876517e6ea5e45eb03a"
+      },
+      {
+        "label": "Key B",
+        "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZPMG4DXZG3L28D8FVV0MN3YUM5JWMW93T0D59SV39S5RWGQEND0KCD9KX7CMPD35X7UM5S93H2UMZ5PHYTN",
+        "credential_id": "ed15698488fd4769d2c63f738939ba49db7162b7b685832258506e403336bed8",
+        "cred_random_with_uv": "accb2c6ac7a302a5291f4c9875d45abc11a113b06b5386aa894b53262466332d",
+        "cred_random_without_uv": "4f0aae85a4700136416f7029b2ac0ff117ffd03f8c17688bb9cfaaf2de109aaa",
+        "stanza_nonce": "3211e49447811050604ac37028d3d440",
+        "prf_input_first": "6167652d656e6372797074696f6e2e6f72672f6669646f32707266013211e49447811050604ac37028d3d440",
+        "prf_input_second": "6167652d656e6372797074696f6e2e6f72672f6669646f32707266023211e49447811050604ac37028d3d440",
+        "hmac_secret_salt_first": "afb072de70bac1f42a632b195a9268e69537fd81f363c72af97fd413af3afa42",
+        "hmac_secret_salt_second": "e01fa200318350df98905f954abb6245477116d36c8f08f88d1367c9cd6feae6",
+        "prf_output_first": "6ffbb741413f65a12c62ac00f57e39a7aa248ee282951007a878680acd24ea4a",
+        "prf_output_second": "f56fc55a52ed2167e1f82cde9fa536e3cb23c8c8dd3a7c62aa965ca5d080aaab",
+        "stanza_key": "7a75571c8c10518b399c7dbc9e8e0e58afab5a3b51d3c0c0be4c2a38dd182402",
+        "age_file_key": "68516d3f2ace84cb693644a98a07439d",
+        "share": "afb5acc9759dd2b36dffdb15b6a8a5c3ea024f9dd039ee0a1d33330d33d2825a51"
+      },
+      {
+        "label": "Key C",
+        "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZP78L39MVTRHT9D6EHE4GHQXSCPD6E0GPFT8Y95KZMQN8H8UUFHJGD9KX7CMPD35X7UM5S93H2UMZP8727T",
+        "credential_id": "f8ff8976c58eeb2b759be6a8b80d0c05bacbd014ace42d2c2d8267b9f9c4de48",
+        "cred_random_with_uv": "7e3ac641384bd59a4b052b8cb1fab2be74510dae752761ccca4652835ee3128f",
+        "cred_random_without_uv": "d48045617856f259d9fb7b84851f2e606a3385b4114d7bfcc8c2643d678b325c",
+        "stanza_nonce": "6868fda991d62eb31a1bf4af58539259",
+        "prf_input_first": "6167652d656e6372797074696f6e2e6f72672f6669646f32707266016868fda991d62eb31a1bf4af58539259",
+        "prf_input_second": "6167652d656e6372797074696f6e2e6f72672f6669646f32707266026868fda991d62eb31a1bf4af58539259",
+        "hmac_secret_salt_first": "7d6d5c80717418577c905b58968562efe72a2a2327f96e3afcb21410cfb8836d",
+        "hmac_secret_salt_second": "9f800b3a0547d82e225648ce83f10e19a6d0ab7fc4de6e82dbbda7071eacbc98",
+        "prf_output_first": "05f647002202bc7e711b61ba9552df50f76133e7fefefef3042b4018923b409f",
+        "prf_output_second": "9fcfee1ef368223707400ae1cd131a78ae69b1dc44e2ea9c629cc3130c9ea51f",
+        "stanza_key": "da903812383e92b13fafac923ffcde0416c2b4327c32bdb7b2f6a95c1bcd0980",
+        "age_file_key": "1e96d1649a9d80f17e451ec303723415",
+        "share": "108df992581b951f0cc9366c2168b2da117f652f3c4f325ef635c4c4f58ae868ba"
+      },
+      {
+        "label": "Key D",
+        "identity": "AGE-PLUGIN-FIDO2PRF-1Q9VZQXCPRXJL8RM96530HXWZXNUJ7WX9F0J4JZCN2W4CMNHW7DS9UAGLD9KX7CMPD35X7UM5S93H2UMZD9D7X5",
+        "credential_id": "1b0119a5f38f65d522fb99c234f92f38c54be5590b1353ab8dceeef3605e751f",
+        "cred_random_with_uv": "77fe1db9932708dc047b42fe67789677af702ae8a86f154692066452a4db19a4",
+        "cred_random_without_uv": "66ee54caf37b0a16b7d87529ab73e8307d71551c4866860a1dc7296954bb2732",
+        "stanza_nonce": "c620a355dc7f186272b592952214b62c",
+        "prf_input_first": "6167652d656e6372797074696f6e2e6f72672f6669646f3270726601c620a355dc7f186272b592952214b62c",
+        "prf_input_second": "6167652d656e6372797074696f6e2e6f72672f6669646f3270726602c620a355dc7f186272b592952214b62c",
+        "hmac_secret_salt_first": "82a6552bc6ba1368f8fa13fddc0ed7057be56289811604148b716dab3ffa6f62",
+        "hmac_secret_salt_second": "ee92d388fa126262d4e9c8b9c6c7487c556ae422f4d7706d24a517f9163bd3d4",
+        "prf_output_first": "ef6e2bd83fe454704d57814fd7070e67e2a61f14979e64ad3e7b6aae0f235cc9",
+        "prf_output_second": "a22d9139565fe528a67c6140449d361024947b8ebceca1d67910b77af4319789",
+        "stanza_key": "9ab94f7899f09366f548023a713c49e9d9c046909f5e4c07811f87261669ae5f",
+        "age_file_key": "671fae4963990226020cd94d6093aa1c",
+        "share": "ae32a7a5e54c704c281f6fd9378c1c1db089610233c5045640daa0f0fe47b0fd0c"
+      }
+    ],
+    "secret": "1298ef4a63a2cafa861245ef3820db7da572390ae1acfde64cfcf92574bb8c3d",
+    "payload_passphrase": "1298ef4a63a2cafa861245ef3820db7da572390ae1acfde64cfcf92574bb8c3d",
+    "spare_shares": [
+      "cf6821b8c93240dee5de48363087e07a2e698d3751f42295e25f2fa07095ac33ae",
+      "92af18f6212de09f7d6e9a6222bdde33471fd3890652f629036c205b794fe4a14f",
+      "48e7e71b56bc2970de34b6e980e6e7185198ad4429c889d52566221b28a75af769",
+      "7e3b16dd45b681ff1fdfe7ebe8a4f33bf437287e981da5c402106bf81c5ae1b14e"
+    ]
+  },
+  "negative": {
+    "not-json.json": {
+      "expect": "not-a-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "truncated.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "version-2.json": {
+      "expect": "unsupported-version",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "extra-field.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "threshold-1.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "tampered-payload.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "tampered-share.json": {
+      "expect": "wrong-key",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "swapped-shares.json": {
+      "expect": "wrong-key",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "spliced-payload.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "wrong-vault-id.json": {
+      "expect": "payload-mismatch",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "forged-share-zero.json": {
+      "expect": "wrong-key",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "byte-order-mark.json": {
+      "expect": "not-a-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "compact.json": {
+      "expect": "not-a-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "no-final-newline.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "crlf.json": {
+      "expect": "not-a-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "duplicate-member.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "duplicate-version.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "version-float.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "generation-float.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "members-reordered.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "about-altered.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "label-zero-width.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "label-escaped.json": {
+      "expect": "malformed-vault",
+      "open": [
+        "Key A",
+        "Key B"
+      ]
+    },
+    "payload-work-factor-12.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-spaced.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-duplicate-text.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-lone-surrogate.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    },
+    "payload-keys-reordered.json": {
+      "expect": "payload-failed",
+      "open": [
+        "Key C",
+        "Key D"
+      ]
+    }
+  }
+}
